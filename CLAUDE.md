@@ -6,3 +6,11 @@ The organizers clarified the rules on 2026-11-24 and flagged one of our entries 
 positions in one prompt. Follow them strictly; never trade a rule for score.
 
 @LENS_RULES.md
+
+# Resources to read before deciding what to build
+
+- **`agents/leaderboard.md`**: what the public leaderboard, and waka.mx/loops, which charts it, show about other teams. It covers their scores per dataset, the visits they read, and how the top teams improved over time, with what that means for our lens. Read its newest snapshot before choosing visits, picking the next idea or deciding to submit. Refresh it with `.venv/bin/python research/leaderboard.py --top 15 --history 10` after each of our submissions and about daily, and add a dated snapshot.
+- **`agents/findings.md`**: what we have measured about Inkling 2 Mini and our lenses, with evidence.
+- **`agents/log-*.md`**: what each session did and what is open.
+
+Ideas taken from other teams' results are hints, never a reason to bend `LENS_RULES.md`.
