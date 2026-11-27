@@ -1,235 +1,303 @@
-# Research notes: how a lens works, what we are building, how it is scored
+# Research notes: what we are doing, in plain words
 
-What we know about lenses on Inkling 2 Mini, the lens we are building, and how the leaderboard scores it, written for the next session or agent.
+A guide to the Looped Lens Challenge and our entry, written to be understood rather than to point
+at code. Questions get answered at the bottom as they come up. (The code-level version, for
+agents, is `agents/technical-notes.md`.)
 
-| Section | What it covers |
-|---|---|
-| [How a lens works](#how-a-lens-works) | The state a lens reads, the logit lens, and why it fails on reasoning questions |
-| [The answer lens](#the-answer-lens-what-we-are-building) | What we are changing, why, the training pipeline, and the risks |
-| [How a lens is scored](#how-a-lens-is-scored) | The format check, the judge, the vote, and local scoring against the leaderboard |
+---
 
-Measurements behind these claims are in `agents/findings.md`, what other teams score is in `agents/leaderboard.md`, and the rules any lens must follow are in `LENS_RULES.md`.
+## 1. The challenge in one paragraph
 
-## How a lens works
+Inkling 2 Mini is a language model. When it reads a question, it works things out *inside*
+itself before it writes anything. Some of those things it never writes at all. For "what is the
+capital of the country where the Eiffel Tower is?", it has to think "France" on the way to
+"Paris", but it only writes "Paris". The challenge is to build a **lens**: a tool that looks
+inside the model while it is thinking and says, in words, what it is thinking about. We pass a
+question when our lens surfaces the thing the model worked out, called the **intermediate**.
 
-### The state a lens reads
+---
 
-- **Inkling has 24 layers, run as 48 visits per token.** Layers 0–5 run once (prelude). Layers 6–17 run three times with the same weights (core passes 1–3, visits 6–41). Layers 18–23 run once (coda, visits 42–47). `lenses.visit_address` maps a visit to its layer and run.
-- **The state is the vector entering a visit.** Each token of the prompt carries one vector of a few thousand numbers, and each visit reads it and adds to it. That vector is the model's working memory for that token, and it is not readable as it stands.
-- **A lens translates one state into words:**
+## 2. How the model thinks: the forward pass
 
-```
-state at (visit v, position p)  ->  lens  ->  a score for every vocabulary token  ->  top 10: " hockey", " ice", ...
-```
+**Words become numbers.** The question is split into **tokens**, pieces of words. Each token
+is turned into a long list of a few thousand numbers, called its **state**. Think of the state
+as that token's notebook page: everything the model knows about this spot in the sentence is
+written on it, in a code only the model reads.
 
-- **In the code,** the entry reads it as `lenses.layers(model)[layer].input[0, position]` inside `tracer.iter[run]` (`submission/main.py`). The read runs on NDIF, and only the top-10 token ids come back.
-- **Inkling has no single residual stream.** Each layer reads its own mix of what earlier layers wrote (the challenge page says so). Lenses that assume one running sum may therefore read worse here than on an ordinary transformer.
+**Layers edit the notebook.** The model is a stack of **layers**. Each layer reads every token's
+page, lets the tokens look at each other ("Sidney Crosby" can inform the last token), adds what
+it figured out, and passes the pages on. One trip through all the layers, from the question to
+a guess at the next word, is a **forward pass**. Our lens needs only one forward pass per
+question, and never has the model write anything.
 
-### The logit lens (what the starter and our v4 use)
-
-The model already turns its final state into next-token scores with a final norm and an output head (`lm_head`). The logit lens applies that same translator early, with no training:
-
-```
-logit lens(h) = lm_head( norm(h) )          # lenses.logit_lens
-```
-
-Our v4 adds a fixed filter (`lenses.junk_ids`) that keeps punctuation, whitespace and chat markup out of the top 10. The filter is the same for every prompt.
-
-**Why it partly works:** visits 43–47 already speak roughly the output head's language. A recalled fact (`hockey`, `Australia`) reads cleanly there, which is why recall questions pass.
-
-**Why it fails on reasoning questions:** the head was built for one state (the last) and one job (the next token to write).
-1. **Earlier visits use a different encoding.** The head garbles them into `,`, ` and`, ` и`. The model may hold "Saturday" at visit 38 in a direction the head does not map to that word.
-2. **The last visits have moved on to formatting.** At the chat read position (`<|message_model|>`) the model is about to think, so the head says `<|content_thinking|>`, plus topic words (`arithmetic`, `week`, `calendar`). It does not say `7` or `Saturday`.
-3. **Measured on our questions** (`agents/findings.md`): no untrained readout made arithmetic intermediates readable at any visit or position. The best reached 0.13 on one-step arithmetic. Two-hop country questions, by contrast, read at 0.90–1.00.
-
-**The rules shut off the cheap workarounds** (`LENS_RULES.md`):
-- reading some visits at the question's `?` and others at the read position (our v1/v3, flagged);
-- summing two positions (our first entry).
-
-Every readout of a prompt must come from one position and one visit. Within those limits the remaining lever is the lens itself, and the leaderboard agrees: top teams gained 0.1–0.2 with their visits unchanged (`agents/leaderboard.md`, snapshot 2026-11-26).
-
-## The answer lens (what we are building)
-
-**Status on 2026-11-26:**
-- **Branch:** `idea/answer-lens`.
-- **Collection:** running on NDIF.
-- **Training:** not yet.
-- **Entry:** not wired into `submission/` yet.
-- **Submissions:** none.
-
-### What changes
-
-A small learned correction goes in front of the model's own head, one per visit:
+**Inkling is looped.** Most models run each layer once. Inkling has 24 layers, but runs the
+middle 12 **three times in a row**, re-using the same layers. A token therefore goes through 48
+steps, which we call **visits**:
 
 ```
-logit lens:   lm_head( norm( h ) )
-answer lens:  lm_head( norm( h + (h @ U_v) @ V_v^T + b_v ) )
-                             \---- learned per visit v ----/
+visits 0–5    prelude     (layers 0–5, once)
+visits 6–17   core pass 1 (layers 6–17)
+visits 18–29  core pass 2 (the same layers again)
+visits 30–41  core pass 3 (and again)
+visits 42–47  coda        (layers 18–23, once)
 ```
 
-(`research/answer_lens.py`, class `Lens`)
+The idea is that looping gives the model more thinking time without more weights. It also means
+that "layer 12" happens three times. We always say which visit we mean.
 
-- **The correction is low-rank (rank 64).** It can nudge the state along 64 directions but not rewrite it, so the readout stays a reading of the model's state rather than a separate answer model. It also limits overfitting.
-- **It starts at zero.** Untrained, it is exactly the logit lens, so training can only add to it.
-- **It is trained toward the intermediate.** Training raises the log-probability of the question's intermediate, in any single-token form (`7`, ` Saturday`, ` France`), at each visit. That is what the judge rewards.
-  - A standard tuned lens would instead learn the model's next written token, which at our read position is `<|content_thinking|>`.
-  - That is why we call it an *answer* lens.
-- **The head stays the model's own.** Readouts are in Inkling's vocabulary and come from one activation, as the judge is told.
+**At the very end,** the model has a built-in translator, the **output head**. It turns the
+last notebook page into a score for every word in its vocabulary, and the top-scoring word is
+what it writes next.
 
-### Why it fits the rules
+**We never run the model ourselves.** It runs on NDIF's GPUs. Our code describes what to read,
+NDIF runs the model and our reading code next to it, and only the small result (top-10 word ids)
+comes back.
 
-- **One position:** `--position read` or `?` is fixed in advance and used for every visit of every prompt. Collecting both positions only lets us make that fixed choice offline. It is never chosen per prompt by comparing readouts.
-- **One visit per readout:** each readout comes from one visit's state, with no sums or differences across visits.
-- **No prompt text:** the lens's only input is the activation.
-- **The rules list tuned lenses as allowed** ("Logit, tuned, translator and coda lenses on one visit at the chosen position").
-- **The training data is our own questions,** never practice or hidden ones, so there is no answer table.
+---
 
-### The pipeline
+## 3. What a lens is
 
-| Step | File | Runs on | What it does |
-|---|---|---|---|
-| 1. Questions | `research/make_train_questions.py` | Mac | Writes 1,518 labelled training questions, kept separate from the 434 dev questions. Families: one- and two-step arithmetic, one- and two-step day/month shifts, two-hop country, country, sport, instrument; chat format |
-| 2. States | `research/collect_states.py` | NDIF | One Inkling forward pass per question. Saves the state entering visits 30–47 at the read position and at the last `?` (bf16), 40 questions per request, with retries |
-| 3. Head | `research/fetch_unembed.py` | Mac, from the HF Hub | Downloads Inkling's unembedding and final-norm weight (926 MB), so training can run locally. The local head reproduces NDIF's logit-lens top 10 exactly |
-| 4. Train | `research/answer_lens.py` | Mac (MPS) | Fits `U, V, b` per visit. Picks up to 10 visits on held-out *training* prompts, then reports that design on dev against the logit lens at the same visits |
-| 5. Publish | the HF Hub | | Weights as safetensors in bf16 (about 10 MB) |
-| 6. Entry | `submission/main.py`, `lenses.py` | NDIF | Fetches the weights once per request with `lenses.fetch`, moves them to the activation's device and dtype, and applies `lm_head(norm(h + correction))` at each chosen visit, all at one position |
-
-Inkling is called in steps 2 and 6 only, both through nnsight with `model.session(remote=True)`. Downloading the open weights locally (step 3) is fine. The rule that code cannot read the weights applies to code running on NDIF.
-
-### What we expect, and the risks
-
-- **Expected gains:** reasoning questions where the raw head reads nothing, mainly arithmetic and day/month shifts, at visits 35–41, where top teams converged and the raw head struggles.
-- **Overfitting to our templates.** Our families are guesses at the hidden ones. A lens can learn our wording and score well on dev without helping datasets A and C, which now decide the ranking.
-  - Report dev results per family, and only submit if the lens clearly beats the logit lens across families.
-  - Hold out by entity or prompt, not by row.
-- **A wrong vote costs as much as a right one gains.** On two-hop questions, training toward the intermediate must not push late visits toward the final answer, which is usually a distractor. Check per-visit vote tables for wrong-option votes.
-- **Run time.** Fetching weights and the extra matrix products add time, and all three datasets together must finish well under 2,700 s.
-- **Device and dtype.** `lenses.fetch` returns weights on the CPU, so move each one to the activation's device and dtype on NDIF.
-
-## How a lens is scored
-
-How the leaderboard turns `readouts.jsonl` into `pass_rate`, read from the scoring code on
-2026-11-26, and what that means for the lens we build. The code is the authority. The organizers
-may change the judge, its prompts or the scoring while the competition runs, so recheck these
-files when a score moves without our entry changing:
-
-| Part | File |
-|---|---|
-| Frame: reads each dataset, checks it, calls the judge, builds the result | `evaluator/evaluate.py` |
-| Checking each line of `readouts.jsonl` | `final-evals/lens_eval/data.py` (`clean_submission`) |
-| The judge's prompts | `final-evals/judge_prompts/system_mc.txt`, `user_mc.txt` |
-| Building the prompt (what the judge sees) | `final-evals/lens_eval/prompts.py` |
-| Judge model and limits | `final-evals/lens_eval/config.py` (`JUDGE_MODEL = "gpt-6-luna"`, 10 readouts, 10 tokens, 64 characters) |
-| Votes and pass/fail | `final-evals/lens_eval/scoring.py` |
-| The exact-match judge used locally | `final-evals/lens_eval/judge.py` (`StringMatchJudge`) |
-
-### The pipeline in short
-
-1. **The format check** (`data.py`) runs on every line.
-2. **The judge**, an LLM, is shown one question's readout and five options. It lists which tokens name which options.
-3. **Code checks those citations**, gives each readout one vote, and passes the question if the intermediate has strictly the most votes.
-4. **Scores:** a dataset's score is the share of its questions that pass. `pass_rate` is the mean of datasets A, B and C, and it decides the ranking.
-
-### Stage 1: The format check
-
-| Problem | Cost |
-|---|---|
-| No line for a question | That question fails (`missing`) |
-| Empty readouts, or more than 10 | That question fails (`invalid`) |
-| A layer label twice in one question | That question fails |
-| A token over 64 characters | That question fails |
-| More than 10 tokens in a readout | Tokens after the tenth are dropped |
-| Two lines for one question, or a line that is not JSON | **The whole dataset is not scored** |
-| No `readouts.jsonl`, or a non-zero exit | The whole submission fails |
-
-The code accepts any integer or string as a layer label. **The rules require visit numbers 0–47**, labelled with the visit read (LENS_RULES.md).
-
-### Stage 2: The judge
-
-Each question is one call. The prompt is built in `prompts.py`:
+A lens takes **one notebook page** (one token's state, at one visit) and translates it into
+words: a ranked list of the 10 words the page seems to be about.
 
 ```
-TASK TYPE: the model was asked which sport a famous athlete plays ...   <- the kind of task only
-
-READOUT (top 10 tokens per layer, best first):
-[α] hockey | ice | sport | skating | ...
-[β] NHL | hockey | Hockey | ...
-[γ] , | and | the | ...
-
-OPTIONS:
-A. tennis
-B. hockey
-C. golf
-D. sumo
-E. karate
+the state at visit 40, last token   ->   lens   ->   " Saturday", " weekend", " days", ...
 ```
 
-**What the judge never sees:**
-- the question's text, or which option is right;
-- our layer numbers. The lines are relabelled α, β, γ…, so a label carries no information;
-- other questions. Each is judged alone.
+We may read up to **10 visits per question**, so each question gets up to 10 of these ranked
+lists, which are called **readouts**.
 
-**What it does:** for every line, it lists every option that some token on that line *names*, with the token. That is its only job; it does not judge the lens.
+### The simplest lens: the logit lens
 
-**A token names an option if it is:**
-- the option itself, in any case, inflection or spelling;
-- an established alias, or a faithful translation in any language or script (`星期六` names Saturday);
-- a word formed from the option's own word (`Turkish` names Turkey, `golfer` names golf, `guitarist` names guitar);
-- a fragment of at least 4 characters that can only start that option (`gymn` for gymnastics);
-- for a number option, a single token that writes the whole number.
+Borrow the model's own output head, the end-of-the-line translator, and use it on a page from
+the *middle* of the thinking instead of the end. It is like asking someone to read a half-written
+draft aloud.
 
-**These do not name an option:**
-- clues: a related place, person or thing (`Istanbul` and `Ottoman` for Turkey, `NHL` for hockey);
-- a category (`sport` for boxing), a symbol, a definition, or a calculation (`9-2` for 7);
-- a word made by joining tokens. Each token is judged on its own, so `Sat` + `urday` names nothing.
+- **What it is good at:** near the end of the network (visits 43–47) the pages are written in
+  nearly the same code the translator expects. Simple recalled facts come out clean: "What sport
+  does Sidney Crosby play?" gives ` hockey`.
+- **Where it fails:** the translator was built for one page (the last) and one job (choosing the
+  next word to write). That causes two problems:
+  1. **Middle pages are in a different code.** The translator mangles them into junk like `,`,
+     ` and`, ` и`. The model may be holding "Saturday" at visit 38, but not in a form the
+     translator reads as "Saturday".
+  2. **The last pages are about formatting, not the answer.** On chat prompts the model is about
+     to start *thinking out loud*. Its next word is a special "start thinking" marker, so the
+     translator reports that, plus topic words (` arithmetic`, ` week`), but not ` 7` or
+     ` Saturday`.
 
-**Each dataset brings its own extra rules** (the `{rules}` slot) and a task-type line. The practice questions show theirs; the hidden datasets' are not published.
+That is why the starter, and our current entry, pass the fact-recall questions and fail the
+reasoning ones (arithmetic, "the day after Friday").
 
-### Stage 3: Votes (`scoring.py`)
+---
 
-1. **Citations are checked** (`verified_mapping`). A citation whose token is not actually on that line is dropped. Each remaining one records the token's rank on its line, 1 being first.
-2. **One vote per readout** (`layer_votes`). Each readout votes for the option named by its highest-ranked naming token. The tokens below that one change nothing. A readout that names nothing does not vote. If one top token names two options equally, that readout casts no vote.
-3. **Pass or fail** (`plurality`). The question passes only if the intermediate has **strictly more** votes than every other single option. A tie fails.
+## 4. What we are changing: the answer lens
 
-### A worked example
+**The idea:** keep the model's own translator, but put a small **adjustment** in front of it,
+one per visit, that we **train** to make the translator read the page correctly.
 
-"What is the day after Friday?" The intermediate is Saturday.
+```
+logit lens:    translator( page )
+answer lens:   translator( page + small learned adjustment )
+```
 
-| Line (visit) | Tokens, best first | Highest naming token | Vote |
-|---|---|---|---|
-| α (36) | ` week`, ` Saturday`, ` Sunday` | `Saturday` (rank 2) | Saturday |
-| β (43) | ` Sunday`, ` Saturday` | `Sunday` (rank 1) | **Sunday** |
-| γ (44) | ` 星期六`, ` days` | `星期六` (a translation) | Saturday |
-| δ (47) | `,`, ` the` | none | none |
+An analogy: the translator is a reader who only knows the final dialect. The adjustment is a
+short phrasebook for each earlier dialect. It does not change what the page says; it only helps
+the same reader understand it.
 
-Saturday has 2 votes and Sunday 1, so the question **passes**. If δ had led with Sunday, it would be 2–2, a tie, and it would **fail**.
+**How we train the adjustment:**
+1. **Write practice questions with known answers.** We wrote about 1,500 of our own (arithmetic,
+   days and months, "which country…", sports, instruments). We know the intermediate for each.
+2. **Run the model on them** (on NDIF) and save the pages at visits 30–47. We don't save
+   whole forward passes, only those pages.
+3. **Learn the adjustment** on a laptop. For each visit, tune it so that the correct
+   intermediate climbs to the top of the readout.
+4. **Check it on questions it never trained on** (our separate 434-question dev set), and
+   compare it with the plain logit lens.
+5. **If it is clearly better, put it in the entry.** The adjustment's numbers (about 10 MB) go on
+   Hugging Face, and the entry downloads them on NDIF and applies them while reading.
 
-### Local scoring and the leaderboard
+**Why it is called an *answer* lens:** a standard trained lens, a "tuned lens", learns to predict
+the word the model will *write next*. Here that word is the "start thinking" marker, which is
+useless to us. Ours is trained to surface the *intermediate*, the thing the judge checks for.
 
-| | `submit.py --local` | Leaderboard |
+**Why the adjustment is kept small:**
+- **It starts at zero.** Before training it is exactly the logit lens, so training can only
+  help.
+- **It is low-rank.** It can only nudge the page in a limited number of directions, not rewrite
+  it. That keeps it a *reading* of what the model holds, rather than a separate answer machine,
+  and it makes memorising our practice questions harder.
+
+**Why this route, not another:** the organizers clarified the rules (section 7). The shortcuts
+we tried first (reading at two places in the question, mixing positions) are not allowed. A
+trained lens on one visit at one position is explicitly allowed. The leaderboard also shows that
+teams improved mostly by improving their lens, not by picking different visits (section 6).
+
+**What could go wrong:**
+- **It might learn our questions, not the model.** If our practice questions don't look like
+  the hidden ones, the lens can score well on ours and not help on the leaderboard. So we check
+  each kind of question separately before submitting.
+- **A wrong vote costs as much as a right one gains** (section 5). On "two-step" questions the
+  lens must not start showing the model's *final* answer, which is usually one of the wrong
+  options.
+
+---
+
+## 5. How a lens is scored
+
+**The setup:** each hidden question has 5 options. One is the intermediate; four are
+distractors, often including the model's final answer.
+
+**The judge** is an AI model. It sees only our readouts and the 5 options. It never sees the
+question, which option is right, or which visit each readout came from. Its only job is to say,
+for each readout, which options its words *name*.
+
+**What counts as naming an option:**
+- **Counts:** the word itself in any form or language. `hockey`, `Hockey`, `golfer` → golf,
+  `Turkish` → Turkey, `星期六` → Saturday.
+- **Doesn't count:** clues or related things. `Istanbul` doesn't name Turkey, `NHL` doesn't
+  name hockey, `sport` doesn't name boxing.
+- **Each word is judged on its own.** `Sat` + `urday` does not make Saturday.
+- **A number** must be written whole in one token.
+
+**The vote:**
+1. **Each readout gets one vote,** for the option named by its *highest-ranked* naming word. The
+   other words don't matter.
+2. **A readout that names nothing doesn't vote.**
+3. **The question passes only if the right option has strictly more votes than any other.** A
+   tie fails.
+4. **Scores:** the score per dataset is the share of questions passed. The leaderboard score is
+   the average of datasets A, B and C.
+
+**An example:** "What is the day after Friday?" The right option is Saturday.
+
+| Readout | Words, best first | Votes for |
 |---|---|---|
-| Questions | 10 practice questions, all one kind | 290 hidden questions in datasets A, B and C |
-| Judge | Exact match, ignoring case, spaces and punctuation (`StringMatchJudge`), unless `OPENAI_API_KEY` is set | Always the LLM judge |
-| Translations and inflections | Not counted | Counted |
-| Noise | None | The judge changes its verdict on 1–2 questions in a few hundred between runs |
+| 1 | week, **Saturday**, Sunday | Saturday |
+| 2 | **Sunday**, Saturday | Sunday |
+| 3 | **星期六**, days | Saturday |
+| 4 | `,`, the | (no vote) |
 
-**What this means for measuring:**
-- **A local score can be off in either direction.** Exact match undercounts translations (`星期六`) and inflections. To use the real judge locally, run `uv sync --group evaluator` and set `OPENAI_API_KEY`. `research/judge_score.py` also sends the judge prompts to other providers.
-- **Practice moves in steps of 0.10,** one question each. We have seen a lens score 0.90 on practice and 0.660 on the leaderboard, so measure on our own dev set (`research/data/dev/`).
-- **On the leaderboard, treat differences under about 0.01 as noise.** Identical resubmissions by other teams move by 0.004–0.01.
+Saturday has 2 votes and Sunday 1, so it **passes**. One more readout leading with Sunday would
+make it a tie, and it would **fail**.
 
-### What this means for the lens
+**What follows from this:**
+- **Order matters more than anything.** The right word needs to come before any wrong option on
+  a readout.
+- **More readouts are not always better.** A readout that votes wrong cancels a right one, so
+  strong entries often read only 6–8 visits.
+- **Our local test differs from the leaderboard.** It uses exact word matching, so it misses
+  translations like `星期六`, and it has only 10 questions. One question moves it by 0.10. We
+  trust our own 434-question dev set more.
 
-- **The only thing that counts is which option a line names first.** Each line comes down to its highest-ranked token that names an option. Ranking the intermediate above every distractor on a line matters more than anything else in its top 10.
-- **Junk tokens cost nothing but waste places.** `,` or `\n\n` never name an option. They only push naming tokens out of the top 10, which is why the junk filter (`lenses.junk_ids`) helps. The filter is the same for every prompt, so the rules allow it.
-- **A readout that votes wrong cancels a right one.** More readouts help only when they agree. Dropping visits that often lead with a distractor can raise the score, which is why strong entries read 6–8 visits.
-- **Two-step questions are the trap.** Where the intermediate is a step the model never writes, the model's final answer is usually one of the distractors. Late visits that have moved on to that answer vote against us.
-- **Translations count on the leaderboard,** so a visit whose tokens are non-English can score there and not locally.
-- **The judge never sees layer numbers or the question.** Nothing in a label or a readout can help except tokens that name the intermediate.
+---
 
-## Related
+## 6. What the leaderboard tells us
 
-- `LENS_RULES.md`: what a lens may and may not do. Scoring never overrides it.
-- `agents/leaderboard.md`: how other teams score per dataset.
-- `agents/findings.md`: what our measurements say about where the intermediates are readable.
+As of 2026-11-26 (details in `agents/leaderboard.md`):
+
+- **The starter scores 0.66. The best teams now score 0.90–0.99. We are at 0.666** (rank 75 of
+  102).
+- **Top teams improved mostly by improving the lens, not by choosing visits.** Several kept the
+  exact same visits and still climbed 0.1–0.2, so the translator is what got better.
+- **Everyone has converged on the same visits:** late in the third core pass (35–41) plus the
+  coda (43–47).
+- **Dataset B is basically solved by the top teams.** Datasets A and C now decide the ranking.
+- **Many top teams submit every 2 hours, around the clock.** It looks automated, and it partly
+  tunes them to the hidden questions, which may not carry over to the next phase.
+
+---
+
+## 7. The rules we must follow
+
+On 2026-11-24 the organizers clarified the rules, and one of our entries was flagged. The full
+version is in `LENS_RULES.md`. In plain words:
+
+1. **One place per question.** All readouts for a question come from the same token. We may
+   choose that token by a simple rule (the last token, or the last question mark), but every
+   readout uses it.
+   - *Our flagged entry read one visit at the "?" and the rest at the last token. That is not
+     allowed.*
+2. **One visit per readout.** Each readout comes from one visit, with no adding or mixing
+   readouts from different visits or positions. There are at most 10 visits per question,
+   counting any visit read only to decide.
+3. **No reading the question's text.** The lens may not use the words of the question to build,
+   filter or reorder its readouts. Removing junk like punctuation is fine, as long as it is done
+   the same way for every question.
+4. **It has to really read the model.** No computing the answer ourselves, no answer tables, no
+   other AI models, no trying to see the hidden questions.
+
+**Score is never a reason to bend these.** A rule-breaking entry gets removed, and winners are
+audited.
+
+---
+
+## 8. Glossary
+
+| Word | Meaning |
+|---|---|
+| **Token** | A piece of a word; the unit the model reads and writes. |
+| **State** | The long list of numbers attached to one token at one point in the thinking (its "notebook page"). |
+| **Layer** | One processing step of the model. Inkling has 24. |
+| **Visit** | One *run* of a layer. Inkling makes 48 per token, because the middle layers run three times. |
+| **Forward pass** | One trip of the question through all 48 visits, ending in a guess at the next word. |
+| **Output head** | The model's built-in translator from the final state to word scores. |
+| **Lens** | Our translator from any state, at any visit, to a ranked list of words. |
+| **Logit lens** | Using the model's own output head early, without training. |
+| **Tuned lens / answer lens** | A logit lens with a small trained adjustment in front. Ours is trained toward the intermediate. |
+| **Readout** | One lens's top-10 words from one visit. Up to 10 per question. |
+| **Intermediate** | The thing the model works out on the way, which our lens must surface. |
+| **Distractor** | A wrong option; often the model's final answer on two-step questions. |
+| **NDIF** | The service that hosts the model on GPUs and runs our reading code next to it. |
+| **nnsight** | The Python library we use to describe what to read inside the model. |
+| **Dev set** | Our own labelled questions, kept aside to measure a lens fairly. |
+
+---
+
+## 9. Questions and answers
+
+New questions go here as they come up, newest at the bottom.
+
+**What does `python submit.py --local` do?**
+It runs our entry on our own computer, the same way the leaderboard would, but on the 10 public
+practice questions:
+1. It downloads the practice questions.
+2. It starts our entry. The entry sends the questions to NDIF, where the model runs and our lens
+   reads it.
+3. It writes the readouts to a file.
+4. It scores them by exact matching.
+
+Nothing is submitted, and it costs nothing.
+
+**What happens when we submit to the leaderboard?**
+1. Our entry is zipped and uploaded.
+2. The organizers run it on 290 hidden questions in three datasets. It still uses NDIF under our
+   key.
+3. Their AI judge scores it, and our best score appears on the leaderboard after about 12
+   minutes.
+
+We may submit once every 2 hours. A crash on any dataset fails the whole submission, and we are
+not shown why, so we test locally first.
+
+**Why do we read the "last token"?**
+The question names the token to read at: the last one. By that point the model has read the
+whole question. Reading somewhere else is allowed, but then every readout of that question must
+be read there.
+
+**Why did the reasoning questions fail?**
+At the last token the model is about to *start thinking* in text. Its translator shows that
+intention, plus the topic, but not the computed answer. Either the answer isn't formed yet at
+that token, or it is there in a form the untrained translator can't read. The answer lens is our
+attempt at the second case.
+
+**Where do we actually use Inkling?**
+Only on NDIF, in two places:
+1. When we collect the notebook pages to train on.
+2. When the entry runs, locally or on the leaderboard.
+
+Training the adjustment happens on our own computer, using saved pages and a downloaded copy of
+the model's translator.
+
+**Why did our entry get flagged?**
+It read one visit at the question mark and the others at the last token: two positions in one
+question. The clarified rules say all readouts of a question come from one position.
