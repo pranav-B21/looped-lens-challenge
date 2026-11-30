@@ -405,3 +405,20 @@ output layer, and it learns to make the hidden state's top words show the questi
   we downloaded and keep frozen.
 - **On the leaderboard:** the entry fetches the corrections and applies them to the model's state on
   each hidden question. The readouts still come from the model's own activations.
+
+**How are other teams solving this? (asked 2026-11-30)**
+Most of the top teams use a different kind of lens from ours. Details and sources are in
+`agents/methods.md`.
+- **Ours, the "read the page" kind:** take the page at one visit and translate it with the model's
+  own translator, after a small trained adjustment. The lens has to understand the page by itself.
+- **Theirs, the "let the model finish" kind** (called run-on, or mid-loop restart): take the page
+  at a middle visit (34–41), nudge it, put it back, and let the model run its remaining layers
+  and give its final word.
+  - Because the model does the rest of the thinking, these lenses score much higher.
+  - Many top teams read only visits 34–41 because the last layers run inside each readout.
+- **Why it is controversial:** the model's last layers can look back at the whole question.
+  Another participant swapped one question's page into a different question, and these lenses
+  mostly still answered the *original* question.
+  - So they may be re-asking the model rather than reading the page.
+  - It is allowed by today's rules, but the organizers may audit for it.
+  - We should ask on the Discord before copying it.
