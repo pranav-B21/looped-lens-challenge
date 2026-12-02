@@ -1,4 +1,4 @@
-"""The starter submission: read one dataset of questions with a logit lens, on NDIF.
+"""Lens v9: one readout per question, at visit 46, read at the question's last "?".
 
 The leaderboard starts this file once per dataset, with these environment variables set:
 
@@ -8,29 +8,34 @@ The leaderboard starts this file once per dataset, with these environment variab
     MODEL_ID       the model being read
     NDIF_API_KEY, NDIF_HOST, HF_TOKEN   your credentials; nnsight and huggingface_hub read them
 
-For each question the lens reads seven layer visits, all at the question's read position (one
-position per prompt, as LENS_RULES.md requires), and reports the ten tokens it finds most likely at
-each, with tokens that cannot name anything left out:
+**The position:** every question is read at one token position, its last "?" before the read
+position, or the read position itself when it has none (a punctuation rule, as LENS_RULES.md
+allows). The state there names the question's intermediate more often than the read position.
 
-- visits 24, 36, 43, 44, 45 and 47 with the plain logit lens (lenses.logit_lens), which reads
-  question kinds unlike our own as well as the starter does;
-- visit 46 with the answer lens (lenses.answer_lens): a trained low-rank correction of that state,
-  then the model's own final norm and unembedding, trained on our first and broad question sets. It
-  reads questions like our training ones far better and, unlike a trained readout at visit 44, it
-  does not hurt question families it never saw (research/broad_lens.py).
+**The readout:** one, labelled 46. It fuses two lenses applied to the state entering visit 46 at
+that position, in one forward pass of two copies of the prompt:
+- the plain logit lens (lenses.logit_lens), on the untouched copy;
+- the swap-trained coda lens: a trained low-rank edit of that state (lenses.coda_edit), written
+  back at the position, after which the model runs its own remaining coda layers and head on the
+  edited copy. It was trained on NDIF on our own questions, half of the time with another prompt's
+  state swapped in and that prompt's target, so that it names what the state holds rather than
+  answering the prompt again (research/ndif_coda_train.py; swap audit in research/ndif_coda_eval.py).
+The two top-ten lists are fused locally (lenses.fuse, the logit lens weighted 2), with the same rule
+for every question. Tokens that cannot name anything are left out (lenses.junk_ids).
 
-The corrections were fitted on our own labelled questions (research/answer_lens.py) and are
-published on the Hugging Face Hub; NDIF fetches them once per request (lenses.fetch).
+The edit's weights (coda_v46.safetensors, about 0.3 MB) travel in each request.
 """
 
 import os
 import sys
+from pathlib import Path
 import threading
 import time
 
 import nnsight
 import torch
 from nnsight import TransformersModel
+from safetensors.torch import load_file
 from transformers import AutoTokenizer
 
 import lenses
@@ -38,28 +43,27 @@ import questions
 
 MODEL_ID = os.environ["MODEL_ID"]
 
-# The visits read, in the order the model runs them (numbered 0-47, lenses.visit_address; layers
-# 6-17 run three times), and which of them the trained lens reads. The rest use the logit lens.
-VISITS = [24, 36, 43, 44, 45, 46, 47]
-TRAINED = {46: "read.v46"}
-LENS_REPOSITORY = "pranavbelligundu/inkling-looped-lens"
-LENS_FILE = "answer_lens_v3.safetensors"
-assert VISITS == sorted(set(VISITS)) and len(VISITS) <= questions.MAX_LAYERS and set(TRAINED) <= set(VISITS)
+# The one visit read, its coda lens, and how its two lenses are fused.
+VISIT = 46
+CODA_NAME = "coda.v46"
+CODA_FILE = Path(__file__).resolve().parent / "coda_v46.safetensors"
+LOGIT_WEIGHT = 2.0  # the logit lens's weight in the fusion; the coda lens's is 1
+assert questions.MAX_LAYERS >= 1
 # Tokens that cannot name an option (punctuation, whitespace, chat markup) are left out of every
 # readout, so that the ten places go to tokens that can (lenses.junk_ids).
-TOP = 10  # tokens reported per visit
+TOP = 10  # tokens reported
 # One NDIF request runs this many forward passes. A scored dataset (90-100 questions) fits in one,
 # so it waits in NDIF's queue once; only ten token ids per question come back. Overridden by
 # LENS_QUESTIONS_PER_REQUEST, so that a local test can make the run send several requests.
-QUESTIONS_PER_REQUEST = int(os.environ.get("LENS_QUESTIONS_PER_REQUEST", 100))
+QUESTIONS_PER_REQUEST = int(os.environ.get("LENS_QUESTIONS_PER_REQUEST", 50))  # 2 rows each; well under NDIF's 600 s job limit
 
-# Robustness. The leaderboard gives all three datasets 45 minutes together and fails the whole
+# Robustness. The leaderboard gives all four datasets 45 minutes together and fails the whole
 # submission if one run errors. A request that fails with an error is retried. One that has no
 # answer yet is waited for until this dataset's budget runs out, not resent: a resent request
 # joins the back of NDIF's queue, which under load only makes the wait longer. When the budget
 # runs out the questions read so far are written and the run still exits cleanly.
 ATTEMPTS = 3  # tries per request, after errors
-DATASET_BUDGET = 13 * 60  # seconds for this whole dataset; three of them must fit in 45 minutes
+DATASET_BUDGET = 10 * 60  # seconds for this whole dataset; four of them must fit in 45 minutes
 
 
 STARTED = time.monotonic()
@@ -71,33 +75,34 @@ model = TransformersModel(MODEL_ID)
 junk = torch.tensor(lenses.junk_ids(tokenizer, model.config.text_config.unpadded_vocab_size))
 
 
-# Each visit as (layer, which of that layer's runs): what the trace below asks NDIF for.
-addresses = [lenses.visit_address(model.config.text_config, visit) for visit in VISITS]
-lens_names = [TRAINED.get(visit) for visit in VISITS]  # None: the logit lens
+layer, run = lenses.visit_address(model.config.text_config, VISIT)  # layer 22, its only run
+weights = load_file(str(CODA_FILE))  # sent with each request (about 0.3 MB)
+
+
+def read_position(item) -> int:
+    """The question's last "?" before its read position, or the read position when there is none."""
+    for i in range(item.position - 1, -1, -1):
+        if "?" in tokenizer.decode([item.ids[i]]):
+            return i
+    return item.position
 
 
 def read_batch(batch):
-    """One NDIF request: one forward pass per question, the ten best token ids per visit back."""
-    # Every visit of a question is read at its one read position.
-    inputs = [(torch.tensor([item.ids]), item.position) for item in batch]
+    """One NDIF request: one forward pass of two copies per question; two top-ten lists back."""
+    inputs = [(torch.tensor([item.ids]), read_position(item)) for item in batch]
     best = []
     with model.session(remote=True):
-        # Fetched by NDIF itself, once per request and before the first trace.
-        weights = lenses.fetch(LENS_REPOSITORY, LENS_FILE)
         for ids, position in inputs:
-            with model.trace({"input_ids": ids, "attention_mask": torch.ones_like(ids)}) as tracer:
-                per_visit = []
-                for (layer, run), name in zip(addresses, lens_names):
-                    # A looped layer runs three times in this one forward pass; tracer.iter
-                    # picks which of its runs the next read is taken from.
-                    for _ in tracer.iter[run]:
-                        h = lenses.layers(model)[layer].input[0, position]  # the state entering the visit: [hidden]
-                        if name is None:
-                            scores = lenses.logit_lens(model, h)
-                        else:
-                            scores = lenses.answer_lens(model, h, weights, name)
-                        per_visit.append(lenses.top_tokens(scores, junk, TOP).cpu())
-            best.append(per_visit)
+            rows = ids.repeat(2, 1)  # row 0 gets the coda lens's edit; row 1 stays untouched
+            with model.trace({"input_ids": rows, "attention_mask": torch.ones_like(rows)}) as tracer:
+                for _ in tracer.iter[run]:
+                    h = lenses.layers(model)[layer].input  # the state entering visit 46: [2, tokens, hidden]
+                    plain = lenses.top_tokens(lenses.logit_lens(model, h[1, position]), junk, TOP).cpu()
+                    edited = h.clone()
+                    edited[0, position] = lenses.coda_edit(h[0, position], weights, CODA_NAME)
+                    lenses.layers(model)[layer].input = edited
+                coda = lenses.top_tokens(model.output.logits[0, position], junk, TOP).cpu()
+            best.append((coda, plain))
         best = nnsight.save(best)
     if len(best) != len(batch):
         raise RuntimeError(f"the request returned {len(best)} results for {len(batch)} questions")
@@ -146,14 +151,15 @@ for start in range(0, len(items), QUESTIONS_PER_REQUEST):
     if best is None:
         print(f"{questions.DATASET}: giving up on questions {start} to {start + len(batch) - 1}", file=sys.stderr, flush=True)
         continue
-    for item, per_visit in zip(batch, best):
-        readouts[item.id] = [{"layer": visit, "tokens": questions.token_strings(tokenizer, token_ids.tolist())} for visit, token_ids in zip(VISITS, per_visit)]
+    for item, (coda, plain) in zip(batch, best):
+        fused = lenses.fuse(coda.tolist(), plain.tolist(), LOGIT_WEIGHT, TOP)
+        readouts[item.id] = [{"layer": VISIT, "tokens": questions.token_strings(tokenizer, fused)}]
     print(f"{questions.DATASET}: read {min(start + QUESTIONS_PER_REQUEST, len(items))} of {len(items)} questions", flush=True)
 
 questions.OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 questions.write(items, readouts)
-print(f"{questions.DATASET}: wrote {len(readouts)} of {len(items)} questions at visits {VISITS} "
-      f"(trained lens at {sorted(TRAINED)}) in {time.monotonic() - STARTED:.0f}s", flush=True)
+print(f"{questions.DATASET}: wrote {len(readouts)} of {len(items)} questions at visit {VISIT} "
+      f"(coda lens fused with the logit lens) in {time.monotonic() - STARTED:.0f}s", flush=True)
 sys.stdout.flush()
 sys.stderr.flush()
 # A request abandoned while it hung, or a connection nnsight leaves open, can keep the interpreter

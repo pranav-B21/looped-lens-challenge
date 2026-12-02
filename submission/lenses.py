@@ -55,6 +55,34 @@ def answer_lens(model, h, weights, name: str):
     return logit_lens(model, corrected.to(h.dtype))
 
 
+def coda_edit(h, weights, name: str):
+    """The coda lens's trained edit of one visit's state ``h`` [hidden]:
+
+        h + (h @ A) @ B + b          A [hidden, 32], B [32, hidden], b [hidden]
+
+    The caller writes the result back at the same position and lets the model run its remaining
+    coda layers and head, then reads the logits there. ``weights`` hold ``name + ".A"`` etc., sent
+    with the request; each is moved to ``h``'s device, and the edit is computed in float32.
+    """
+    A = weights[name + ".A"].to(h.device).float()
+    B = weights[name + ".B"].to(h.device).float()
+    b = weights[name + ".b"].to(h.device).float()
+    x = h.float()
+    return (x + (x @ A) @ B + b).to(h.dtype)
+
+
+def fuse(first: list[int], second: list[int], second_weight: float, k: int, offset: float = 2.0) -> list[int]:
+    """One ranked list from two lenses' ranked lists at the same visit and position
+    (reciprocal-rank fusion): a token scores 1 / (offset + rank) from ``first`` plus
+    ``second_weight`` / (offset + rank) from ``second``. Runs locally, on token ids only."""
+    score = {}
+    for rank, token in enumerate(first):
+        score[token] = score.get(token, 0.0) + 1.0 / (offset + rank)
+    for rank, token in enumerate(second):
+        score[token] = score.get(token, 0.0) + second_weight / (offset + rank)
+    return sorted(score, key=lambda t: -score[t])[:k]
+
+
 def junk_ids(tokenizer, vocab_size: int) -> list[int]:
     """Token ids that cannot name anything: no letter or digit (punctuation, whitespace, stray
     bytes) or chat markup such as ``<|content_thinking|>``. A fixed property of the tokenizer,

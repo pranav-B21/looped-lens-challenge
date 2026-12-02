@@ -32,3 +32,21 @@ Plan: `~/.claude/plans/pasted-content-id-efce-here-n-wise-cosmos-of-404b6ebd-c7a
 - **Next:**
   - build the entry in a separate worktree, because the training chains (42, 43, 45) read `submission/lenses.py` from disk;
   - re-score when 43 and 45 finish overnight.
+
+## 22:45 CST: the v9 entry (branch `idea/swap-coda-v9`, worktree `.claude/worktrees/v9-entry`)
+
+- **Design:** one readout, labelled 46, at the question's last `?` (else the read position). It fuses the coda lens (trained edit + the model's remaining coda layers, row 0) with the plain logit lens (untouched row 1), from one forward pass of two copies. Reciprocal-rank fusion with the logit lens weighted 2, done locally on the two top-ten id lists.
+  - Weights: `submission/coda_v46.safetensors` (bf16, 0.3 MB), sent with each request; nothing published.
+  - 50 questions per request; `DATASET_BUDGET` 10 min.
+- **Tests:**
+  - practice via `submit.py --local`: **1.00** (v8 0.80), 23 s;
+  - the held-out families (174) through `main.py`: **0.750** (offline 0.754), 201 s;
+  - the 100-question dev set (50 chat, 50 plain) at 7 per request (15 requests): **0.748** (v8 about 0.67 on the same set), 304 s, exit 0;
+  - every line has one readout, layer 46, 10 tokens.
+- **LENS_RULES.md checklist** (from `submission/main.py`):
+  - [x] **One position per prompt:** `position = read_position(item)` (line 92) is the only index. It is used for `h[1, position]` (logit lens, line 100), `edited[0, position]` (the edit, line 102) and `model.output.logits[0, position]` (the coda readout, line 104).
+  - [x] **The position is chosen by punctuation only:** the last token containing `?` before the read position, else the read position. No readouts are compared.
+  - [x] **1 visit,** labelled 46, read once. No visits are read only to decide.
+  - [x] **The readout comes from the state at visit 46 only:** two lenses on that one state and position (logit lens; coda lens, which runs the model's own later layers, an allowed form), fused into one readout (an allowed ensemble on one visit and position). No sums or differences across visits or positions.
+  - [x] **The only filter** is the fixed `junk_ids`; the fusion rule and weight are the same for every prompt; no prompt tokens are used.
+  - [x] **Weights fitted on our own questions** (first + broad sets, 2,071), no tables. Swap audit: host 0.04–0.06.
