@@ -22,7 +22,7 @@ count D as 0, so their overall (4) is low by construction.
 | v6 | 11-27 08:04 | `idea/hybrid` @ a1dd228 | 0.49 | 0.72 | 0.74 | – | 0.651 | 0.488 | Within the rules |
 | v7 | 11-28 17:56 | `idea/one-trained` @ a5bd0fc | 0.49 | 0.74 | 0.73 | 0.23 | 0.655 | 0.549 | Within the rules |
 | **v8** | 11-29 02:25 | `idea/broad-training` @ dc88c6b | 0.59 | 0.74 | 0.75 | 0.26 | 0.695 | **0.586** | **Current best**, rank 96 of 149 on 11-30 |
-| v9 | pending | `idea/swap-coda-v9` | | | | | | | Built and tested 12-01; swap-trained coda lens fused with the logit lens at 46 |
+| v9 | 12-02 04:23 | `idea/swap-coda-v9` @ bc07a29 | 0.34 | 0.90 | 0.49 | 0.09 | 0.577 | **0.455** | Within the rules; **worse than v8**: B up, A/C/D down (v5's pattern) |
 
 All scores are from the public leaderboard feed (`research/leaderboard.py --team "Pranav B"`).
 
@@ -95,5 +95,6 @@ Same visits as v8 (24, 36, 43–47), all read at the question's last `?` (the re
   - Fused with the plain logit lens at the same visit and position (reciprocal-rank fusion, logit weight 2).
 - **Offline:** unseen families 0.754, dev chat 0.770, dev plain 0.777 (v8 0.590 / 0.777 / 0.575). Through the entry: unseen families 0.750, dev-100 0.748, practice 1.00.
 - **Swap audit at 46:** host 0.04–0.06; donor 0.79 on dev, 0.51 on unseen families.
-- **Leaderboard:** pending. The main risk is C, with a single readout at the `?` (v5 lost C that way, but v5 had no logit lens).
+- **Leaderboard:** **0.455** (A 0.34, B **0.90**, C 0.49, D 0.09), submission 20261202T042327-ebfdaf3d.
+- **Lesson:** the offline held-out families (0.75) did not predict A, C or D at all. v9 repeats v5's pattern: one readout at the `?` lifts B and sinks A, C and D. Both v5 and v9 had a single readout at the `?`, so either cause, or both, may be to blame. Every entry that held A and C (v4, v8) read many visits at the read position.
 - **Log:** `log-2026-12-01-claude-swap-coda.md`.

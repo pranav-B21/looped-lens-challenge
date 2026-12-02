@@ -50,3 +50,9 @@ Plan: `~/.claude/plans/pasted-content-id-efce-here-n-wise-cosmos-of-404b6ebd-c7a
   - [x] **The readout comes from the state at visit 46 only:** two lenses on that one state and position (logit lens; coda lens, which runs the model's own later layers, an allowed form), fused into one readout (an allowed ensemble on one visit and position). No sums or differences across visits or positions.
   - [x] **The only filter** is the fixed `junk_ids`; the fusion rule and weight are the same for every prompt; no prompt tokens are used.
   - [x] **Weights fitted on our own questions** (first + broad sets, 2,071), no tables. Swap audit: host 0.04–0.06.
+
+## 22:33 CST: v9's leaderboard result
+
+- **Score:** 20261202T042327-ebfdaf3d: **0.455** (A 0.34, B 0.90, C 0.49, D 0.09), against v8's 0.586 (0.59 / 0.74 / 0.75 / 0.26).
+- **The same pattern as v5** (one readout at the `?`: A 0.40, B 0.82, C 0.35). Our held-out families (0.75 offline and through the entry) predicted none of it. They are question kinds whose intermediate sits at the `?`; the hidden A, C and D evidently are not.
+- **Phase 1 counts the last submission, so v9 is now the standing entry.** The next slot is 6 h later (about 10:23 UTC, 04:23 CST).
