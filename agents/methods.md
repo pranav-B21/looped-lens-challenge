@@ -118,3 +118,33 @@ From interpretune's issue and cards:
   - use WorkspaceBench's Inkling adaptation as extra training data;
   - keep only training prompts the model answers correctly;
   - hold out whole families.
+
+## Goodfire, "Interpreting Inkling 2 Mini" (2026-11-20)
+
+<https://www.goodfire.com/research/interpreting-inkling-2-mini>, by Lee, Krishnamurthy, Merullo,
+Balsam and Lubana, with early access to the weights. Read on 2026-12-01. It studies general text
+(FineWeb), not questions with intermediates, and releases no code or weights.
+- **Layout in their terms:** four blocks of six layers. Block 1 (layers 1–6) runs once, Blocks 2–3
+  (layers 7–18) loop three times, and Block 4 (layers 19–24, the coda) runs once. In our visit
+  numbers, the loop ends are visits 17, 29 and 41.
+- **Lenses:** the logit lens "works poorly except in the final few layers of each loop". A tuned
+  lens (an affine map to the final layer, trained on 23,750 FineWeb documents) and a coda lens
+  (run Block 4 on the state) "work very well". Their metric is whether the top 50 tokens contain
+  the model's *final* output token, so this says nothing yet about reading intermediates.
+- **One outlier coordinate dominates the state:** `d_2027` of 2304 holds about 46% of the squared
+  norm (average RMS-normalised value +32.4). It spikes positive at layer 18 in loops 1 and 2 and
+  negative in loop 3. Their reading: it tags Block 3 so the next loop reads from it, and is
+  cleaned up when no loop follows. This is their hypothesis, not a tested claim.
+- **Flow:** depth-wise mixing mostly reads recent layers, like a sliding window. Later loops read
+  Block 3 more than Block 2, and Block 3 almost always reads its own previous loop. Strong writers
+  sit at the last layer of each block (6, 12, 18), most of all layer 18.
+
+**What it means for us:**
+- **An untrained coda lens is worth testing.** It needs no GPU, the rules allow it, and Goodfire
+  found it decodes core states well. The open question is whether it shows intermediates or only
+  the final answer.
+- **Try a fixed treatment of `d_2027` before our lens's norm:** zero it, or clip it, at core
+  visits. Applied the same way to every prompt, it is a property of the lens and not of the
+  prompt. Measure it on our dev set before trusting it.
+- **Loop ends (visits 17, 29, 41) are where a plain logit lens works.** The #1 entry on
+  2026-12-01 reads 26–29 and 37–41, near the ends of passes 2 and 3.
