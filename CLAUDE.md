@@ -19,6 +19,7 @@ Our notes live in `agents/`. Read the relevant ones at the start of a session an
 - **`agents/submissions.md`**: the record `research/submit_entry.sh` appends to after each submission. Keep it in step with `versions.md`.
 - **`agents/methods.md`**: how other teams build their lenses, from their public write-ups, and the run-on controversy. Read it before choosing a lens family; refresh it when new write-ups appear.
 - **`agents/run-on-lens.md`**: what building a run-on lens would take, its risks and the options. Read it before any run-on work, which waits for an answer from the organizers.
+- **`agents/neuron-basis.md`**: the plan for Jacobian lenses (J-lens, R-lens, J++) and neuron-basis research on Inkling, with sources, formulas, stages and the worktree/branch for each lens family. Read it before any Jacobian-lens or neuron-basis work.
 - **`agents/log-*.md`**: what each session did and what is open. Add an entry before ending a session.
 
 Ideas taken from other teams' results are hints, never a reason to bend `LENS_RULES.md`.

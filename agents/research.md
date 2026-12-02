@@ -216,6 +216,9 @@ output layer is the model's own, used unchanged:
   lens must not start showing the model's *final* answer, which is usually one of the wrong
   options.
 
+**What comes next (2026-12-01):** a new family of lenses, the Jacobian lenses, and a closer look
+at single numbers inside the model's state. See section 10.
+
 ---
 
 ## 5. How a lens is scored
@@ -280,6 +283,10 @@ As of 2026-11-26 (details in `agents/leaderboard.md`):
 - **Dataset B is basically solved by the top teams.** Datasets A and C now decide the ranking.
 - **Many top teams submit every 2 hours, around the clock.** It looks automated, and it partly
   tunes them to the hidden questions, which may not carry over to the next phase.
+
+**Update, 2026-12-01:** the 50th team scores 0.80 and we are 109th of 161 at 0.586. Most of the
+top teams use the "let the model finish" kind of lens (section 9). Our plan has moved to Jacobian
+lenses (section 10), which NDIF can now train for us.
 
 ---
 
@@ -439,4 +446,63 @@ Most of the top teams use a different kind of lens from ours. Details and source
     the model gets right.
 - **Ask first:** whether NDIF will let us run the backward pass, and whether run-on lenses will
   survive the audit.
+- **Update, later on 2026-12-01:** NDIF now lets every account run the backward pass, so no GPU
+  rental is needed. The audit question still stands.
 - **Deadline:** Phase 1 closes Friday 2026-12-04, and our last submission is the one that counts.
+
+**What are the J-lens, R-lens and J++ lens? (asked 2026-12-01)**
+They are three versions of one idea. Section 10 has the plan.
+- **J-lens (Anthropic):** measure how a small nudge to the page at one visit changes the model's
+  final page, averaged over lots of ordinary text. That average becomes a fixed translator for
+  that visit. Unlike our current lens, it asks "what is this page *about to make the model say*",
+  not "what word does this page look like right now".
+- **R-lens:** the same, but the measuring is done more carefully through the model's middle
+  parts, so the noise that piles up over many layers is reduced. It helps most at early and middle
+  visits.
+- **J++ lens:** the R-lens, plus two filters. It sorts pages into 8 groups and measures a
+  translator for each, then blends them with weights learned on a small practice set, so noisy
+  groups count for less. It also hides tokens that are only punctuation. On another model it found
+  the hidden middle step 55% of the time, against 36% for the J-lens.
+- **All three** are allowed by the rules: each is one fixed translator, used on one page at one
+  visit.
+
+---
+
+## 10. Next research: Jacobian lenses and the neuron basis
+
+Started 2026-12-01. The detailed plan, for agents, is `agents/neuron-basis.md`.
+
+**Why this direction:**
+- **Our lens is blind in the middle of the model.** It reads well near the end (visits 42–47) but
+  poorly at visits 30–42, where the top teams read most.
+- **The Jacobian lenses were built for exactly that.** They were tested on the same kinds of
+  questions this challenge uses (two-step facts, other languages, typos, word association,
+  rhymes) and claim their biggest gains in the middle and early layers.
+- **NDIF now lets us train them.** Measuring how a nudge travels through the model needs the
+  backward pass. Since 2026-12-01 NDIF allows it for everyone, with a limit of 120 minutes of
+  model time per hour.
+- **Nobody has tried them on a looped model yet.** Goodfire named it as future work.
+
+**What Goodfire found about Inkling 2 Mini:**
+- The plain lens works only at the end of each pass of the loop. Trained translators and "let the
+  last six layers finish" lenses work well throughout.
+- **One number in the page is enormous.** Number 2027, out of 2304, holds almost half of the
+  page's total size. It seems to be a marker that tells the next pass of the loop where to read,
+  not part of the meaning. It may be drowning out what our lens tries to read.
+
+**"The neuron basis"** means looking at single numbers in the page, or single small units inside
+the model's experts, instead of the page as a whole. We will ask which numbers carry the hidden
+middle step, and which expert units write the answer words.
+
+**The steps:**
+1. **A small test** that NDIF's new backward pass works through the loop, and how much model time
+   it costs.
+2. **The J-lens** at every visit, compared with our current lens on our own questions. If it wins,
+   it can become our entry before Phase 1 closes on Friday 2026-12-04.
+3. **The R-lens**, then **the J++ lens**, each kept only if it beats the one before.
+4. **The neuron work:** number 2027 first (removing it is a cheap test), then which numbers and
+   which expert units carry the answers.
+5. **Into the entry**, after checking it against the rules and running it on our own questions.
+
+Each lens family is explored in its own workspace and its own line of work, so that the
+experiments don't get in each other's way.

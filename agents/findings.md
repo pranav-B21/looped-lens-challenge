@@ -4,6 +4,12 @@ What we know, with the evidence for each claim. Newest at the top of each sectio
 
 ## The model (Inkling 2 Mini)
 
+- **Since 2026-12-01, NDIF runs backward passes for every account.** `.backward()` and `.grad` no longer need trusted access. Each account gets 120 minutes of model runtime per hour across all models: only running time counts, parallel requests each count, the budget refills continuously, an over-budget request is refused with a wait time, and a running one is never cut off. NDIF expects bugs and OOMs and asks for reports.
+  - Source: NDIF's announcement to participants, relayed by the user on 2026-12-01. Not yet tested by us (Stage 0 of `agents/neuron-basis.md`).
+  - Consequence: the J-, R- and J++ lenses, and the run-on lens's training, no longer need a rented GPU.
+- **One residual coordinate dominates the state (Goodfire, not yet measured by us).** `d_2027` holds about 46% of the squared norm on general text, spiking at the last core layer of passes 1–2 and flipping sign in pass 3.
+  - Source: <https://www.goodfire.com/research/interpreting-inkling-2-mini>; summary in `methods.md`.
+
 - **No single residual stream.** Layers sum into 6-layer *blocks*, and at layers 0, 6, 12 and 18 the finished block is frozen into `block_states`. Each sublayer's input is a learned-query softmax mix of the frozen blocks plus the active block. The output is `final_input(block_states, hidden) → norm → lm_head`, with logit softcap 30.
   - Source: `transformers/models/inkling2_loop/modeling_inkling2_loop.py`, `Inkling2LoopTextModel.forward`, `Inkling2LoopBlockAttentionResidual`.
 - **Passes 2 and 3 restart from the prelude's state.** The previous pass reaches them only through four *messages* per layer (query, key, value, MoE), blended in by rank-64 tanh gates. Lens readouts therefore drop at the start of each pass and rise at its end.

@@ -7,6 +7,7 @@ Notes that agents (Claude Code, Cursor, …) keep while working on this entry, s
 | [`leaderboard.md`](leaderboard.md) | What the public leaderboard (and waka.mx/loops) shows: scores, visits other teams read, how the top teams improved over time, and what we take from it. Newest snapshot first. Refresh with `.venv/bin/python research/leaderboard.py --top 15 --history 10`. |
 | [`methods.md`](methods.md) | How other teams build their lenses, from their public write-ups (waka.mx/loops/state, interpretune's issue and HF cards), the run-on controversy, and what it means for us. |
 | [`run-on-lens.md`](run-on-lens.md) | What building a run-on lens would take: the exact method, the swap-test evidence, the compute, data and entry changes we would need, and the options. |
+| [`neuron-basis.md`](neuron-basis.md) | The plan for Jacobian lenses (J-lens, R-lens, J++) and neuron-basis research: sources, formulas, how to adapt them to Inkling, stages, and the worktree and branch for each lens family. |
 | [`versions.md`](versions.md) | **Every version of our entry in one place:** design, branch and commit, leaderboard scores, and the lesson from each. Add each new version here. |
 | [`submissions.md`](submissions.md) | One row per submission, appended by `research/submit_entry.sh`. |
 | [`findings.md`](findings.md) | What we know about Inkling 2 Mini and about lenses on it, with the evidence for each claim. |
