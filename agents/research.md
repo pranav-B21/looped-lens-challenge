@@ -422,3 +422,21 @@ Most of the top teams use a different kind of lens from ours. Details and source
   - So they may be re-asking the model rather than reading the page.
   - It is allowed by today's rules, but the organizers may audit for it.
   - We should ask on the Discord before copying it.
+
+**We can't train a run-on lens without a big GPU. What are our options for the top 50? (asked 2026-12-01)**
+- **Where the line is:** on 2026-12-01 the 50th team scored 0.80 and we were 109th of 161 at
+  0.586. Teams ranked 45–60 score 0.90–1.00 on A, B and C but only 0.21–0.53 on D. So the top 50
+  needs A, B and C above about 0.93, not D. Ours are 0.59, 0.74 and 0.75.
+- **The GPU is cheap, not impossible.** Training a run-on lens means sending a signal backwards
+  through the model. NDIF doesn't allow that for normal keys, and the model doesn't fit in this
+  Mac's memory. One rented 80 GB GPU for 10–20 hours costs about $25–80.
+- **Things that need no GPU:**
+  - **An untrained coda lens:** take the page at a middle visit and let the model's own last six
+    layers finish it, with no trained nudge. The rules allow this. It runs on NDIF, so it costs a
+    day of testing.
+  - **Reading every visit at the question's `?`** for chat questions.
+  - **Better training of our own lens:** a loss against the wrong options, and keeping only prompts
+    the model gets right.
+- **Ask first:** whether NDIF will let us run the backward pass, and whether run-on lenses will
+  survive the audit.
+- **Deadline:** Phase 1 closes Friday 2026-12-04, and our last submission is the one that counts.
