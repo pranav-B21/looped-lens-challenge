@@ -7,6 +7,11 @@ What we know, with the evidence for each claim. Newest at the top of each sectio
 - **Since 2026-12-01, NDIF runs backward passes for every account.** `.backward()` and `.grad` no longer need trusted access. Each account gets 120 minutes of model runtime per hour across all models: only running time counts, parallel requests each count, the budget refills continuously, an over-budget request is refused with a wait time, and a running one is never cut off. NDIF expects bugs and OOMs and asks for reports.
   - Source: NDIF's announcement to participants, relayed by the user on 2026-12-01. Not yet tested by us (Stage 0 of `agents/neuron-basis.md`).
   - Consequence: the J-, R- and J++ lenses, and the run-on lens's training, no longer need a rented GPU.
+- **Jacobian rows through the loop run on NDIF (2026-12-04, J-lens Stage 0; `idea/j-lens`, `research/jlens_smoke.py`, log `log-2026-12-01-claude-j-lens.md`).**
+  - `torch.autograd.grad` is refused on untrusted requests. What works is a zero `nn.Parameter` probe added to each visit's output, then a plain `.backward()`, then reading `probe.grad`.
+  - About 0.61 s of runtime per backward of 512 token-rows, with 8.7 GB peak at 8 × 64 tokens. 8 × 128 runs out of memory on a two-GPU replica.
+  - **The inputs of visits 6, 18 and 30 are one tensor** (the prelude's output), so a lens reading `layers[L].input` sees the same state at all three.
+  - J at the output of visit 47 is near a scaled identity. Passes 1 and 2 have no diagonal structure.
 - **One residual coordinate dominates the state (Goodfire, not yet measured by us).** `d_2027` holds about 46% of the squared norm on general text, spiking at the last core layer of passes 1–2 and flipping sign in pass 3.
   - Source: <https://www.goodfire.com/research/interpreting-inkling-2-mini>; summary in `methods.md`.
 
