@@ -46,3 +46,34 @@ Stage 0: a backward from `final_input` to one visit's output inside `tracer.iter
   - **Full J, not low-rank, for a first pilot:** 16–32 generic prompts × 64 tokens is about 1–1.5 h of runtime.
   - **Split jobs by output rows, not by prompts:** each job computes one chunk of rows (e.g. 64 dims) over all prompts, summed on NDIF, so it downloads only [48, 64, 2304] (28 MB) and stays under the 600 s job limit.
   - **If the pilot helps and more prompts are needed:** take cotangents along the top-k right singular vectors of `W_U · diag(norm weight)`, which is what the readout sees (k = 512, about 4.5× cheaper).
+
+## 2026-12-04: Stage 1 pilot, the J-lens from 24 generic prompts (`research/jlens_fit.py`, `research/jlens_eval.py`)
+
+- **Fit:**
+  - 24 WikiText-103 passages × 64 tokens (`research/data/jlens/wikitext_prompts.json`, every 800th passage of at least 600 characters);
+  - 18 requests of 128 output rows, two shards in parallel, 188–279 s each, no failures; about 70 min of NDIF runtime and 35 min of wall time;
+  - `research/data/jlens/J-P24-T64.pt` holds [48, 2304, 2304] in fp16 (not published).
+- **Evaluation:** local, on the saved states at visits 30–47 (no NDIF), at the read position and at the last `?`. Checked first with J = I, which reproduces the logit lens and v8 exactly. Results in `research/data/jlens/eval-P24-T64.json`.
+- **One readout alone, held-out / dev chat / dev plain, read position (logit lens → J-lens):**
+  - **visits 32–35, where the logit lens is blind: 0.00–0.10 → 0.25–0.30 held-out, 0.27–0.34 dev chat.** Dev plain stays at 0 at the read position, and reaches 0.11–0.21 at the `?`. This is the first lens of ours that reads pass 3 before visit 36 on unseen families;
+  - **visits 37–42 stay blind under both lenses (≈ 0).** Their inputs are partial sums of block 3 (layers 12–17) and the coda's first layer. Block 3's contribution reaches the output only through the frozen block states and the final mix, so its linear transport is small. Open question: read the mixed input (`attention_input` / `mlp_input`) instead of the partial sum;
+  - **visits 43–47: small gains,** for example 43: 0.34 → 0.45 held-out, and 47: 0.34 → 0.42 dev plain. At the `?`, visit 46 drops from 0.70 to 0.63 held-out.
+- **Designs:**
+
+  | Design | Position | Held-out | Dev chat | Dev plain |
+  |---|---|---|---|---|
+  | v8 (L 36, 43–45, 47 + T46) | read | 0.590 | 0.777 | 0.575 |
+  | logit 36, 43–47 | read | 0.580 | 0.541 | 0.372 |
+  | J 36, 43–47 | read | 0.586 | 0.545 | 0.416 |
+  | J 34, 36, 38–40 (the leaders' visits) | read | 0.309 | 0.363 | 0.013 |
+  | J 34, 38–40 + v8's late visits | read | 0.598 | 0.762 | 0.575 |
+  | greedy: T46 J44 J43 J47 L36 | read | **0.626** | **0.823** | 0.557 |
+  | greedy: L46 L32 | `?` | 0.707 | 0.605 | 0.500 |
+
+  The greedy rows are chosen on held-out + dev chat themselves, so they are optimistic.
+- **Reading:** the untrained, generic J-lens beats the logit lens where the logit lens is blind (32–35), and helps a little late. It does **not** make the leaders' visits (34–41) readable: 0.31 against v8's 0.59. Swapping J into v8's late visits gives about +0.04 held-out and +0.05 dev chat (greedy, optimistic) and −0.02 plain. That is not enough to change the entry.
+- **Next, in order of promise:**
+  1. Why 37–42 are blind: J on the mixed input the layer reads (block states + partial sum) rather than the partial sum alone.
+  2. More prompts, plus chat-format text: the paper's default is 1,000 × 128; we used 24 × 64.
+  3. R-lens LRP rules (Stage 2), aimed at early visits.
+  4. A J-lens *initialisation* for the trained answer lens (`h → J h` plus a low-rank correction).
