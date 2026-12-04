@@ -22,7 +22,8 @@ count D as 0, so their overall (4) is low by construction.
 | v6 | 11-27 08:04 | `idea/hybrid` @ a1dd228 | 0.49 | 0.72 | 0.74 | – | 0.651 | 0.488 | Within the rules |
 | v7 | 11-28 17:56 | `idea/one-trained` @ a5bd0fc | 0.49 | 0.74 | 0.73 | 0.23 | 0.655 | 0.549 | Within the rules |
 | **v8** | 11-29 02:25 | `idea/broad-training` @ dc88c6b | 0.59 | 0.74 | 0.75 | 0.26 | 0.695 | **0.586** | **Current best**, rank 96 of 149 on 11-30 |
-| v9 | not built | `idea/qmark-hybrid` | | | | | | | Candidate; development paused 12-01 |
+| v9 | 12-02 04:23 | `idea/swap-coda-v9` @ bc07a29 | 0.34 | 0.90 | 0.49 | 0.09 | 0.577 | **0.455** | Within the rules; worse than v8 (one readout at the `?`: v5's pattern) |
+| v8 again | 12-04 16:36 | `idea/broad-training` @ fdf2bf3 (submission/ = dc88c6b) | 0.59 | 0.73 | 0.73 | 0.26 | 0.684 | **0.578** | **The Phase 1 entry** (the last submission counts); judge noise against 0.586 |
 
 All scores are from the public leaderboard feed (`research/leaderboard.py --team "Pranav B"`).
 
@@ -88,3 +89,11 @@ All scores are from the public leaderboard feed (`research/leaderboard.py --team
 Same visits as v8 (24, 36, 43–47), all read at the question's last `?` (the read position when there is none). Offline, against v8 (unseen families / dev chat / dev plain = 0.590 / 0.777 / 0.575):
 - **Option 1:** the logit lens only. 0.668 / 0.545 / 0.451.
 - **Option 2:** the logit lens plus a lens trained at the `?` at visit 47. 0.639 / 0.714 / 0.642.
+
+### v9: the swap-trained coda lens at the `?` (12-02)
+- One readout at visit 46, the coda lens fused with the logit lens, read at the last `?`. Leaderboard **0.455** (A 0.34, B 0.90, C 0.49, D 0.09). The full record is on `idea/swap-coda-v9`.
+
+### v8 resubmitted as the Phase 1 entry (12-04)
+- **Why:** Phase 1 counts the last submission, which was v9.
+- **Leaderboard:** **0.578** (A 0.59, B 0.73, C 0.73, D 0.26), 20261204T163636-34ffb5fd. The same `submission/` scored 0.586 on 11-29: 3 of 390 questions, judge noise.
+- **Log:** `log-2026-12-04-claude-v8-resubmit.md` on `idea/broad-training`.
