@@ -7,6 +7,12 @@ What we know, with the evidence for each claim. Newest at the top of each sectio
 - **Since 2026-12-01, NDIF runs backward passes for every account.** `.backward()` and `.grad` no longer need trusted access. Each account gets 120 minutes of model runtime per hour across all models: only running time counts, parallel requests each count, the budget refills continuously, an over-budget request is refused with a wait time, and a running one is never cut off. NDIF expects bugs and OOMs and asks for reports.
   - Source: NDIF's announcement to participants, relayed by the user on 2026-12-01. Not yet tested by us (Stage 0 of `agents/neuron-basis.md`).
   - Consequence: the J-, R- and J++ lenses, and the run-on lens's training, no longer need a rented GPU.
+- **The J-lens pilot (2026-12-04; 24 WikiText prompts × 64 tokens, about 70 min of NDIF runtime; `idea/j-lens`, `research/jlens_eval.py`).** One readout, held-out families, read position, logit lens → J-lens:
+  - **visits 32–35: 0.00–0.10 → 0.25–0.30.** It reads early pass 3, where the logit lens is blind;
+  - **visits 37–42 stay ≈ 0 under both lenses** (partial sums of block 3 and the coda's first layer);
+  - visits 43–47: small gains.
+  - **Designs:** J 36, 43–47 gives 0.586 / 0.545 / 0.416 (logit 0.580 / 0.541 / 0.372). The leaders' visits under J give 0.31 held-out, against v8's 0.59. The best mix with v8 (greedy, optimistic) gives 0.626 / 0.823 / 0.557, against v8's 0.590 / 0.777 / 0.575.
+  - Not enough to change the entry. Details are in `log-2026-12-01-claude-j-lens.md`.
 - **Jacobian rows through the loop run on NDIF (2026-12-04, J-lens Stage 0; `idea/j-lens`, `research/jlens_smoke.py`, log `log-2026-12-01-claude-j-lens.md`).**
   - `torch.autograd.grad` is refused on untrusted requests. What works is a zero `nn.Parameter` probe added to each visit's output, then a plain `.backward()`, then reading `probe.grad`.
   - About 0.61 s of runtime per backward of 512 token-rows, with 8.7 GB peak at 8 × 64 tokens. 8 × 128 runs out of memory on a two-GPU replica.
