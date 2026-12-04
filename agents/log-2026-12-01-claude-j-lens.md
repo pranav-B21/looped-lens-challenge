@@ -12,3 +12,37 @@ Set up only. Nothing built or measured yet.
 ## First step
 
 Stage 0: a backward from `final_input` to one visit's output inside `tracer.iter[2]` on 2–4 prompts. Measure gradient sanity, memory and runtime per backward against the 120 min/hour budget, then choose the full or low-rank J. Read `github.com/anthropics/jacobian-lens` first and settle the target-layer question.
+
+## 2026-12-04: Stage 0 done (NDIF gradient smoke test), `research/jlens_smoke.py`
+
+- **The reference code** (`anthropics/jacobian-lens`, Apache 2.0, read 12-04):
+  - the target is the last block's output **before** the final norm, so here it is `language_model.norm.input`, the output of `final_input`. This settles the target-layer question;
+  - J is computed with one forward per prompt (the prompt replicated `dim_batch` = 8 times) and `ceil(d / 8)` backward passes, each with a one-hot cotangent per row, set at every valid target position;
+  - it takes the mean over source positions 16..T-2, a running mean over prompts and fp32 accumulators, with 128-token prompts by default;
+  - the readout is `lm_head(norm(J h))` (+ softcap), with no rescaling.
+- **What NDIF refuses, and what works:**
+  - `torch.autograd.grad` is refused on untrusted requests ("use loss.backward() and read .grad").
+  - Reading `.grad` on visit inputs fails with `OutOfOrderError`. **The inputs of visits 6, 18 and 30 are one tensor, the prelude's output** (passes 2 and 3 restart from it), so their hooks do not fire in forward order. A consequence for every lens that reads `layers[L].input`: **visits 18 and 30 read exactly the same state as visit 6.**
+  - **What works:** add a zero `nn.Parameter` probe to the output of every visit (`tracer.iter`), call a plain `(target * cot).sum().backward()`, and read `probe.grad`. This covers every path: block states, the final mix, and cross-pass messages. The output of visit u is the input of visit u+1, except at pass ends (17 and 29, whose outputs reach later passes only as messages); the input of visits 6, 18 and 30 is the output of visit 5.
+- **Sanity (dims 2024–2031, so including Goodfire's `d_2027`):**
+  - every value is finite and non-zero;
+  - **the output of visit 47 is a near-scaled identity:** the diagonal is 480–1,050× the mean |off-diagonal|;
+  - diagonal dominance rises through pass 3 (5 at visit 30 → 26 at visit 41) and the coda (77 → 159). **Passes 1 and 2 (visits 6–23) show no diagonal at all (0.4–1.2)**: there J is far from identity;
+  - **the three passes are told apart:** the layer-10 rows at visits 10, 22 and 34 have cosine 0.32 and 0.41.
+- **Cost** (NDIF `tracer.backend.meta`):
+
+  | Prompt × rows | Backward passes | Runtime | Peak memory per GPU |
+  |---|---|---|---|
+  | 64 tok × 8 | 1 | 2.3 s | 8.7 GB |
+  | 64 tok × 8 | 4 | 4.4 s | 8.7 GB |
+  | 64 tok × 8 | 16 | 11.7 s | 8.7 GB |
+  | 128 tok × 4 | 4 | 2.5 s | 16.1 GB (a one-GPU replica) |
+  | 128 tok × 8 | — | OOM (39 GB cap, two-GPU replica) | |
+
+  - **About 0.61 s per backward of 512 token-rows,** and about 2 s per forward.
+  - The full J (all 48 visits) costs about **2.75 ms × tokens per prompt**: 64 tokens ≈ 3 min, 128 tokens ≈ 6 min of runtime.
+  - Keep `dim_batch × tokens ≤ 512`. Replicas differ (one or two GPUs), so plan for the smaller one.
+- **Decision for Stage 1:**
+  - **Full J, not low-rank, for a first pilot:** 16–32 generic prompts × 64 tokens is about 1–1.5 h of runtime.
+  - **Split jobs by output rows, not by prompts:** each job computes one chunk of rows (e.g. 64 dims) over all prompts, summed on NDIF, so it downloads only [48, 64, 2304] (28 MB) and stays under the 600 s job limit.
+  - **If the pilot helps and more prompts are needed:** take cotangents along the top-k right singular vectors of `W_U · diag(norm weight)`, which is what the readout sees (k = 512, about 4.5× cheaper).
