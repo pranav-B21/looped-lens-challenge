@@ -13,6 +13,10 @@ What we know, with the evidence for each claim. Newest at the top of each sectio
   - visits 43–47: small gains.
   - **Designs:** J 36, 43–47 gives 0.586 / 0.545 / 0.416 (logit 0.580 / 0.541 / 0.372). The leaders' visits under J give 0.31 held-out, against v8's 0.59. The best mix with v8 (greedy, optimistic) gives 0.626 / 0.823 / 0.557, against v8's 0.590 / 0.777 / 0.575.
   - Not enough to change the entry. Details are in `log-2026-12-01-claude-j-lens.md`.
+- **Visits 37–42 stay blind when we read the mixed state each layer actually reads (2026-12-07; `idea/j-lens`, `research/mixed_state_eval.py`, local only).** A layer does not read its residual stream: the stream restarts at every 6-layer block, and the layer reads a learned softmax mix of the finished blocks and the current partial sum (`attention_input`). The final readout makes the same kind of mix (`final_input`). Rebuilt from the saved states, these were scored with the logit lens:
+  - **the layer's own mix (M) at 37–41:** 0.01–0.05 held-out, 0.02–0.15 dev chat. At 42: 0.12 / 0.25;
+  - **the final readout's mix (F) at 37–42:** ≈ 0. Late, F is about equal to the logit lens. At 43–47, M is worse.
+  - **Reading:** at 37–41 the answer that a direct decoder can see lives in block 1, which is visit 36's state and already in v8. Block 2's new contribution is not answer-shaped under any linear readout tried (logit, J, M, F). This supports the 11-30 finding that the leaders' gain there comes from run-on lenses.
 - **Jacobian rows through the loop run on NDIF (2026-12-04, J-lens Stage 0; `idea/j-lens`, `research/jlens_smoke.py`, log `log-2026-12-01-claude-j-lens.md`).**
   - `torch.autograd.grad` is refused on untrusted requests. What works is a zero `nn.Parameter` probe added to each visit's output, then a plain `.backward()`, then reading `probe.grad`.
   - About 0.61 s of runtime per backward of 512 token-rows, with 8.7 GB peak at 8 × 64 tokens. 8 × 128 runs out of memory on a two-GPU replica.
