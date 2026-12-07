@@ -77,3 +77,32 @@ Stage 0: a backward from `final_input` to one visit's output inside `tracer.iter
   2. More prompts, plus chat-format text: the paper's default is 1,000 × 128; we used 24 × 64.
   3. R-lens LRP rules (Stage 2), aimed at early visits.
   4. A J-lens *initialisation* for the trained answer lens (`h → J h` plus a low-rank correction).
+
+## Step 1b (2026-12-07): are visits 37–42 blind because we read the wrong vector?
+
+- **Idea.** Inkling's residual stream restarts at each 6-layer block (layers 0, 6, 12, 18). The `hidden_states` a layer receives, which our saved states and every lens so far read, is only the partial sum of the current block. The layer itself reads `attention_input(block_states, hidden_states)`: a softmax mix of the RMS-normalised finished blocks (embedding E, prelude P, block 1 B1, block 2 B2) and the partial, with a learned query per layer. The final readout is the same kind of mix (`final_input`).
+- **Method.** `research/mixed_state_eval.py` rebuilds both mixes locally from the saved states. P, B1 and B2 are the inputs of visits 30, 36 and 42. The script fetches the 24 mixing queries, `embed_norm` and 3 embedding rows by range requests into `research/data/mix/`. It costs no NDIF time. Two readouts per visit:
+  - **M**: the logit lens on the mix the layer reads. This is an activation inside visit v's layer.
+  - **F**: the logit lens on the mix `final_input` would make of the same blocks.
+
+  Results are in `research/data/jlens/mixed_eval.json`.
+- **Mix weights (held-out, read position, layer's own query):**
+  - 31–36 put 0.92–0.99 on the partial;
+  - 37–39 split 0.35–0.39 on B1 and 0.58–0.60 on the partial;
+  - 42 puts 0.52 on B1;
+  - the coda puts 0.30–0.60 on B2.
+
+  `final_input`'s query puts 0.5 on E at 31–36 and 0.7–0.9 on the partial from 37 on.
+- **One readout alone at 37–42, read position, held-out / dev chat:**
+  - M: 0.01–0.05 / 0.02–0.15, with 42 at 0.12 / 0.25;
+  - F: ≈ 0;
+  - L and J: ≈ 0.
+
+  Dev plain stays at 0. At the `?`, M at 42 reaches 0.24 / 0.11 / 0.12. Late (43–47), M is worse than L, and F is about equal to L.
+- **Designs:**
+  - F 36, 43–47 at the `?`: 0.675 / 0.547 / 0.454, the same as logit at the `?` (0.668 / 0.545 / 0.451);
+  - M at the leaders' visits (34, 36, 38–40): 0.23 / 0.36 / 0.04;
+  - F 37–41 plus v8's late visits: 0.559 / 0.781 / 0.563, against v8's 0.590 / 0.777 / 0.575;
+  - greedy, with M and F added to the options: T46 J44 J43 J47 M36 at 0.626 / 0.823 / 0.561, the same as without them, since M36 ≈ L36.
+- **Reading.** No. The fuller state does not make 37–42 readable. The mixed input lifts dev chat a little at 38–42 and nothing on unseen families. At 37–41 the answer that a direct decoder can see lives in B1, which is visit 36's state and already in v8. Block 2's new contribution is not answer-shaped under any linear readout we have tried: logit, J, M or F. This agrees with the 11-30 finding that the leaders' gain at 34–41 comes from their lens type (run-on), not from the visits.
+- **Rules note.** M and F were measured only and are not in the entry. M reads an activation inside one visit's layer. F computes the final mix from one visit's own inputs. Before either went into `submission/`, the user would need to confirm on Discord that this counts as "one lens on one visit".
