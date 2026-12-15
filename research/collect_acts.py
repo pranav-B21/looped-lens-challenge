@@ -27,12 +27,20 @@ import torch
 from nnsight import TransformersModel
 from transformers import AutoTokenizer
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "submission"))
-import lenses  # noqa: E402
-
 MODEL_ID = "thinkingmachines/Inkling-2-Mini"
 CHAT = "<|message_system|><|content_text|>Thinking effort level: 0<|end_message|><|message_user|><|content_text|>{}<|end_message|><|message_model|>"
-CANDIDATES = [24, 26, 28, 29, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47]
+CANDIDATES = [24, 27, 29, 32, 34, 36, 38, 40, 41, 42, 43, 44, 45, 46, 47]
+
+
+def visit_address(config, visit):
+    """(layer, run): layers 0-5 run once, 6-17 three times, then 18-23 once."""
+    start, end, passes = config.loop_layer_index_start, config.loop_layer_index_end, config.loop_num_passes
+    looped = end - start
+    if visit < start:
+        return visit, 0
+    if visit < start + looped * passes:
+        return start + (visit - start) % looped, (visit - start) // looped
+    return visit - looped * (passes - 1), 0
 
 
 def texts(n, seed):
@@ -56,7 +64,7 @@ def collect(model, addresses, batch):
                 xs = []
                 for layer_index, run in addresses:
                     for _ in tracer.iter[run]:
-                        hidden = lenses.layers(model)[layer_index].inputs[0][0]
+                        hidden = model.model.language_model.layers[layer_index].inputs[0][0]
                         xs.append(hidden[0, positions].to(torch.bfloat16).cpu())
                 y = model.model.language_model.norm.input[0, positions].to(torch.bfloat16).cpu()
             results.append((xs, y))
@@ -77,9 +85,8 @@ def main():
     shard, shards = map(int, args.shard.split("/"))
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-    nnsight.register(lenses)
     model = TransformersModel(MODEL_ID)
-    addresses = [lenses.visit_address(model.config.text_config, v) for v in CANDIDATES]
+    addresses = [visit_address(model.config.text_config, v) for v in CANDIDATES]
     rng = random.Random(args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
     items = []

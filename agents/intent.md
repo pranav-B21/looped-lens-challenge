@@ -25,11 +25,12 @@ What is noise: specific visit numbers, copying the top teams' visit lists, the t
 targets, and the branch-per-idea and log-everything routine. Those were ways of getting there,
 not the goal.
 
-## Where we stand (2026-12-15)
+## Where we stand (2026-12-15, updated 23:30 UTC)
 
 | Entry | A | B | C | D | E | Overall |
 |---|---|---|---|---|---|---|
 | Our v8 hybrid, visits 44, 45, 46 (`idea/phase2` @ `bd7a5e6`) | 0.37 | 0.70 | 0.23 | 0.58 | 0.02 | **0.379** |
+| Simple entry: plain logit lens + filter, visits 24, 36, 43–47 (`idea/simple` @ `b668c03`) | 0.30 | 0.76 | 0.25 | 0.66 | 0.02 | **0.399** |
 | Organizers' reference: plain logit lens, 10 visits, no filter | 0.21 | 0.78 | 0.25 | 0.67 | 0.02 | 0.387 |
 | Leader (Ruikai Peng), 10 visits | 0.95 | 0.90 | 0.64 | 0.93 | 0.02 | 0.688 |
 
@@ -39,6 +40,13 @@ not the goal.
 - **Our trained lens scores below the organizers' untrained one.** It is better on A
   (0.37 against 0.21) and worse on B and D. It reads 3 visits where the reference reads 10, so
   part of the gap may be the visit count.
+
+**Update, 12-15 evening.** The simple entry (`20261215T225336-f299b523`) scored 0.399: our best,
+and above the reference. Against the hybrid, removing the adapter cost A 0.07 and gained B 0.06
+and D 0.08. Every untrained variant sits at 0.38–0.40, so the gap to the leader is the lens itself.
+The user approved building the tuned lens (option 4) next: generic-text states are being collected
+on NDIF, and `research/tuned_eval.py` scores it offline against the plain lens before any
+submission.
 
 ## The five things to question, ranked
 
@@ -126,10 +134,10 @@ Deleting branches, worktrees and notes waits for the user's go-ahead.
 
 ## Open questions for the user
 
-1. Submit `idea/simple` at the next slot?
+1. ~~Submit `idea/simple` at the next slot?~~ Done 12-15: 0.399.
 2. Delete the 19 old branches and 9 worktrees, after committing their uncommitted edits and
    tagging everything as `phase1-archive`?
 3. Move the Phase 1 notes and scripts out of the working tree, kept in git history?
 4. Ask the organizers on Discord about the failed Dec 13 run?
-5. Spend about 1 to 2 hours of NDIF runtime collecting activations for the tuned lens?
+5. ~~Spend NDIF runtime collecting activations for the tuned lens?~~ Approved 12-15; running.
 6. Go for the science prize?
