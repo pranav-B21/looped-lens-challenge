@@ -104,16 +104,16 @@ def main():
         if path.exists() or number % shards != shard:
             continue
         batch = items[start : start + args.per_request]
-        for attempt in range(3):
+        for attempt in range(8):  # a home connection drops for minutes at a time; outlast it
             try:
                 began = time.monotonic()
                 results = collect(model, addresses, batch)
                 break
             except Exception as error:
                 print(f"batch {number}: attempt {attempt + 1} failed: {type(error).__name__}: {str(error)[-300:]}", flush=True)
-                time.sleep(15 * (attempt + 1))
+                time.sleep(min(30 * 2**attempt, 600))
         else:
-            sys.exit(f"batch {number} failed three times")
+            sys.exit(f"batch {number} failed eight times")
         x = torch.cat([torch.stack(xs, 0) for xs, _ in results], dim=1)  # [visits, N, hidden]
         y = torch.cat([y for _, y in results], dim=0)  # [N, hidden]
         torch.save({"visits": CANDIDATES, "x": x, "y": y}, path)
