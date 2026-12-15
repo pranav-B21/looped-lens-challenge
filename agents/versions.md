@@ -11,6 +11,22 @@ result once it is scored.**
 |---|---|---|---|---|---|
 | P2 v8 hybrid | `idea/phase2` @ `2320cc6` | 44, 45, 46 | 8/10 | Unscored | Dataset A exited with code 1 |
 | P2 v8 hybrid, retry | `idea/phase2` @ `bd7a5e6` | 44, 45, 46 | 8/10 | 0.37 / 0.70 / 0.23 / 0.58 / 0.02 = **0.379** | First Phase 2 score; rank 62 of 66 on 12-15 |
+| P2 simple | `idea/simple` @ `b668c03` | 24, 36, 43–47 | 6/10 | 0.30 / 0.76 / 0.25 / 0.66 / 0.02 = **0.399** | Plain logit lens + fixed filter, no weights. Phase 2 best |
+
+### P2 simple, December 15
+
+The plain logit lens on `h` with the fixed junk filter (5,751 ids, plus the padding rows of
+`lm_head` past id 200,057). No trained weights and no download. Chosen because on our 174
+held-out-family questions the v8 adapter added nothing over the plain lens (0.571 vs 0.572–0.595).
+Mixing `block_states` with `final_input` before the head was measured and dropped (0.481 vs 0.504).
+
+**Leaderboard (12-15):** 0.399, above the hybrid (0.379) and the organizers' baseline (0.387,
+the same lens at 10 visits without a filter).
+
+**Lesson,** read against those two entries (each comparison changes more than one thing, so these are hints):
+- Hybrid vs simple: the adapter at 46 bought A +0.07 and cost B −0.06 and D −0.08. Net negative.
+- Simple vs baseline: the filter and our visit set bought A +0.09; B, C and D moved by 0.01–0.02.
+- Every untrained variant sits at 0.38–0.40. The gap to the leader (0.688) is the lens, not the visits or the filter.
 
 ### P2 v8 hybrid, December 12
 
