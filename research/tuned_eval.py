@@ -40,6 +40,10 @@ def load(parts):
     return questions, rows, d["visits"]
 
 
+def rms(t):
+    return t / t.pow(2).mean(-1, keepdim=True).add(1e-6).sqrt()
+
+
 class Head:
     def __init__(self):
         w = load_file(str(DATA / "unembed.safetensors"))
@@ -114,7 +118,7 @@ def main():
                     fn = spec
                 elif f"v{v}.weight" in spec:
                     W, b = spec[f"v{v}.weight"], spec[f"v{v}.bias"]
-                    fn = lambda x, W=W, b=b: x @ W + b  # noqa: E731
+                    fn = lambda x, W=W, b=b: rms(x) @ W + b  # noqa: E731
                 else:
                     continue
                 per_visit[v] = readouts(head, rows, ids, visits, k, fn)
