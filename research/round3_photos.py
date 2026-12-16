@@ -97,6 +97,29 @@ def load_split(split):
     return result
 
 
+def fresh(data):
+    original,_ = choose(data)
+    used = {im["id"] for im,_,_,_ in original}
+    # Use new IDs and rotate selection order. Preserve the original class indices.
+    unused = dict(data,images=[im for im in data["images"] if im["id"] not in used])
+    rows, categories = choose(unused)
+    selected = [(im,objs,"fresh",label) for im,objs,part,label in rows
+                if part=="confirm" and (isinstance(label,str) or label<5)]
+    if len(selected)!=18 or any(im["id"] in used for im,_,_,_ in selected):
+        raise ValueError("Unexpected overlap")
+    return selected,categories
+
+
+def load_fresh():
+    rows = [torch.load(p,weights_only=True) for p in sorted((STORE/"fresh").glob("*.pt"))]
+    original = load_split("train")+load_split("confirm")
+    if len(rows)!=18 or len({p["sha"] for p in original+rows})!=66:
+        raise ValueError("Expected disjoint images")
+    if any(p["split"]!="fresh" or p["words"]!=WORDS for p in rows):
+        raise ValueError("Unexpected labels")
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--download", action="store_true")
@@ -107,11 +130,11 @@ def main():
     raw = fetch("annotations/instances_val2017.json",path) if args.download else path.read_bytes()
     if hashlib.sha256(raw).hexdigest()!=HASH:
         raise ValueError("Annotation digest changed")
-    rows, categories = choose(json.loads(raw))
+    rows, categories = fresh(json.loads(raw))
     if args.download:
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(image_data, rows))
-    for split in ("train","confirm"):
+    for split in ("fresh",):
         y = torch.cat([coverage(im,objs,categories) for im,objs,part,_ in rows if part==split])
         print(split,len(y),(y>=.2).sum(0).tolist(),flush=True)
     if not args.collect:
@@ -125,7 +148,8 @@ def main():
         if digest in seen:
             raise ValueError("Image overlaps earlier collection")
         seen.add(digest)
-        output = STORE / (str(im["id"])+".pt")
+        output = STORE / "fresh" / (str(im["id"])+".pt")
+        output.parent.mkdir(exist_ok=True)
         if output.exists():
             old = torch.load(output, weights_only=True)
             if old["sha"]!=digest or old["split"]!=split:
