@@ -9,28 +9,28 @@ passes the [evaluation checks](experiments/evaluation.md).
 |---|---|---|
 | 0. Organize | Done | Keep the [Phase 1 archive](../phase-1/README.md) separate. |
 | 1. Establish baseline | Done | Keep the seven-visit 0.399 entry. |
-| 2. Inspect visual states | Pilot done | Test the first saved block on natural images. |
-| 3. Calibrate logits | Two variants rejected | Both reduced patch and text recovery. |
-| 4. Fit a visual probe | Synthetic transfer passed | Compare colour, object and attribute decoding with image-level holdouts. |
-| 5. Integrate | Pending | Clarify activation-based routing before implementing it. Keep the vocabulary filter fixed. |
-| 6. Read text intermediates | First trial rejected | Try a separate distractor-loss experiment on true intermediate tasks. |
-| 7. Study loop structure | Initial measurements done | Extend to object labels and the same physical layer across passes. |
-| 8. Report results | Started | Keep negative results and distinguish local measurements from leaderboard evidence. |
+| 2. Inspect visual states | Done for pilot | Tested 48 real photos after synthetic controls. |
+| 3. Calibrate logits | Rejected | Both variants reduced patch and text recovery. |
+| 4. Fit a visual probe | Photo pilot done | Colour transfer failed. Object maps beat both matched controls. |
+| 5. Integrate | Offline candidate only | A single shared edit improved object votes but produced too many false object labels. |
+| 6. Read text intermediates | Second trial complete | The distractor loss improved familiar tasks but did not generalize reliably. |
+| 7. Study loop structure | Photo sweep complete | Compared three core passes and late visits. Confirm on more classes. |
+| 8. Report results | Updated | [Round 2 report](experiments/round-2.md) records evidence and limitations. |
 
 ## Next experiments
 
-1. **Photographs.** Freeze the colour probe and evaluate a small labelled photo set.
-   Use a separate development split to decide how to handle ambiguous patches. Count
-   coverage and report results by image. Only expand collection after a review of
-   runtime, labelling quality and the user's approval for a long NDIF run.
-2. **Object words.** Fit a multilabel map on independent annotated images. Compare h,
-   the first saved block and all supplied states. Require an improvement over both the
-   existing full-vocabulary lens and a frequency-only control on unseen photographs.
-3. **Text.** Keep the rank, training pool and example order fixed while testing an
-   additional loss against wrong options. Separate bridge facts from direct answers.
-4. **Combined entry.** Compare on plain text, chat, middle positions, patches and
-   post-image text. Test both pair failures and wrong votes. Recheck the official
-   runner, request size and runtime. Obtain approval for each submission.
+1. **Specificity.** Add independent photos lacking the target objects and difficult
+   background patches to the shared reader's training set. Keep the output vocabulary
+   and visits fixed. Compare with the frozen full and half corrections.
+2. **Confirmation.** Hold out new photographs with multiple object classes. Measure
+   false names, correct votes, paired text performance and coverage by image. Freeze
+   thresholds before the test. Long NDIF collections need explicit approval.
+3. **Integration.** Only advance a candidate that improves object recovery without
+   a material increase in false labels or text errors. Run practice, custom inputs,
+   timing and filter checks on that entry. Ask before each submission.
+
+The current shared reader uses one fixed transformation on every visit-46 input.
+The question below only applies if we pursue a separate routing design.
 
 ## Unsent question for the organizers
 
