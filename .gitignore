@@ -1,4 +1,4 @@
-.venv/
+.venv
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -25,3 +25,6 @@ cdk.context.json
 
 # Our own dev questions, activations and runs
 research/data/
+
+# Independent local experiment worktrees
+.worktrees/

@@ -5,22 +5,6 @@ we learned. Details and evidence stay in the session logs (`log-*.md`) and in `f
 file points to them. **Add a row and a section for every new version, and fill in its leaderboard
 result once it is scored.**
 
-## Phase 2
-
-| Version | Branch | Visits | Practice | Public A–E | Status |
-|---|---|---|---|---|---|
-| P2 v8 hybrid | `idea/phase2` @ `2320cc6` | 44, 45, 46 | 8/10 | Unscored | Dataset A exited with code 1 |
-
-### P2 v8 hybrid, December 12
-
-Merged upstream `59aa1a3` in `0b36a3a`. The official runner calls one function. Visits
-44 and 45 use plain logit projections. Visit 46 retains the public v8 checkpoint.
-All use a fixed list of excluded vocabulary IDs. The old script runner and position
-selection are gone. The short list improves exact target presence per line on the
-development, held-out and prompt-form sets, with one fewer held-out pair passing.
-Submission `20261213T012359-26ab0eed` failed on Dataset A. The unchanged entry
-scored 8/10 again on practice. See [Phase 2 validation](log-2026-12-12-phase2.md).
-
 ## Phase 1 summary
 
 Leaderboard scores per dataset. **Overall (3)** is the mean of A–C, the score before Dataset D was
@@ -120,4 +104,4 @@ and `33069f3` for the results on the two experiment branches.
 The function and legacy runners share visits 24, 36, 43, 44, 45 and 46 and the original v8
 weights at 46. Removing 47 recovered nine development questions in a replay of v8. No outcomes
 changed on the held-out or new-form splits. Both runners scored 8/10 on practice. See
-[the review](log-2026-12-12-review.md) for the limitations.
+[the review](logs/log-2026-12-12-review.md) for the limitations.

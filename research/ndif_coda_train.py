@@ -13,7 +13,7 @@ read the logits at p. With B = 0 the readout is the model's own prediction at p.
 
 **Swap training:** a share of the rows (``--swap``) take the state at (v, p) from the previous
 prompt in the session, and that prompt's target, so the edit is rewarded only for reading the state
-it is given, not for re-answering the host prompt (agents/run-on-lens.md, section 3).
+it is given, not for re-answering the host prompt (agents/phase-1/run-on-lens.md, section 3).
 
 **The loss** (interpretune's recipe): cross-entropy of the target's single-token forms against the
 vocabulary, plus ``--lam`` times the same against the question's options only.
