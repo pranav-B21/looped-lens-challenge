@@ -16,6 +16,14 @@ SCRIPTS = {
     "visual-transfer": "visual_transfer.py",
     "loops": "visual_loops.py",
     "text": "intermediate_pilot.py",
+    "natural-images": "natural_images.py",
+    "photo-colour": "photo_colour.py",
+    "object-reader": "object_reader.py",
+    "distractor-loss": "distractor_loss.py",
+    "bridge-transfer": "bridge_transfer.py",
+    "universal-reader": "universal_reader.py",
+    "universal-audit": "universal_audit.py",
+    "weak-correction": "weaker.py",
 }
 
 
