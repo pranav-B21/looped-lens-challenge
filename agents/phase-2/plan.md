@@ -12,19 +12,17 @@ passes the [evaluation checks](experiments/evaluation.md).
 | 2. Inspect visual states | Done for pilot | Studied 48 pilot photos and 66 additional photos in Round 3. |
 | 3. Calibrate logits | Rejected | Both variants reduced patch and text recovery. |
 | 4. Fit a visual probe | Photo pilot done | Colour transfer failed. Object maps beat both matched controls. |
-| 5. Integrate | Passed offline checks | Isolated candidate on `p2/candidate-v1`. Official checks pending checkpoint hosting. |
+| 5. Integrate | Passed remote checks | [Runner results](logs/log-2026-12-16-round-3.md) for `p2/candidate-v1`. |
 | 6. Read text intermediates | Three rounds tested | Fixed-budget domain holdouts still favor the plain reader overall. |
 | 7. Study loop structure | Photo sweep complete | Retain seven visits. Only visit 46 changes. |
 | 8. Report results | Updated | [Round 3 report](experiments/round-3.md) includes independent confirmation and limitations. |
 
 ## Next steps
 
-1. After approval to host the checkpoint, verify its digest from a clean download.
-   Run the candidate on practice and custom prompts through the official runner.
-2. Check that the remote implementation reads the same patches as the offline
-   candidate, with no text regressions. Check timing, filter and request size.
-3. Review the results and ask before any leaderboard submission. The main
-   checkout still holds the simple 0.399 control.
+1. Review the evidence for the candidate. The 18-patch remote comparison tests
+   implementation agreement. The broader offline gains were concentrated in people.
+2. Get explicit approval before any leaderboard submission. The main checkout
+   still holds the simple 0.399 control.
 
 The shared reader applies the same fixed transformation to every visit-46 input.
 The question below only applies to a separate routing design.

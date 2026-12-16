@@ -5,10 +5,11 @@ Updated 2026-12-16 UTC. The best recorded entry remains **0.399**, the simple le
 seven visits and ten tokens per visit on six custom inputs. No experimental code is
 in `submission/`.
 
-**Stage 5 — candidate ready for remote checks.** The [third round](experiments/round-3.md)
-found a more selective correction. The candidate worktree at `.worktrees/candidate-v1`
-has its own entry. The roadmap checkout still contains the original baseline.
-The candidate needs its checkpoint hosted before official practice and smoke runs.
+**Stage 5 — candidate passed the official runner checks.** The [third round](experiments/round-3.md)
+candidate at `.worktrees/candidate-v1` loaded the published checkpoint on NDIF.
+It matched all ten baseline practice outcomes, completed six custom inputs and
+reproduced the expected visit-46 object votes on 18 selected photo patches.
+The roadmap checkout retains the original baseline. No leaderboard attempt was made.
 
 See [findings](findings.md), [the plan](plan.md) and the [latest run log](logs/log-2026-12-16-round-3.md).
 
