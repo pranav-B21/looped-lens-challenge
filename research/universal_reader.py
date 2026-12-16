@@ -35,8 +35,8 @@ def fit(head, photos, control):
 
 def edit(h, weights):
     weight, bias, directions = weights
-    u = unit(h)
-    return u + .25 * ((u / u.size(1)**.5 @ weight + bias) @ directions)
+    u = unit(h.float())
+    return u + .25 * ((u / u.size(-1)**.5 @ weight + bias) @ directions)
 
 
 def decode(h, head, weights):
