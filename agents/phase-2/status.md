@@ -5,13 +5,12 @@ Updated 2026-12-16 UTC. The best recorded entry remains **0.399**, the simple le
 seven visits and ten tokens per visit on six custom inputs. No experimental code is
 in `submission/`.
 
-**Current stage — Stage 5, offline integration.** The [round 2 experiments](experiments/round-2.md)
-tested colour and object recovery on photographs, a shared text/image correction,
-false positives and transfer of the distractor loss. The current candidate adds
-too many object labels to unrelated patches. Next test harder negatives.
+**Stage 5 — candidate ready for remote checks.** The [third round](experiments/round-3.md)
+found a more selective correction. The candidate worktree at `.worktrees/candidate-v1`
+has its own entry. The roadmap checkout still contains the original baseline.
+The candidate needs its checkpoint hosted before official practice and smoke runs.
 
-See [findings](findings.md), [the plan](plan.md), [round 1](logs/log-2026-12-16-codex.md)
-and [round 2](logs/log-2026-12-16-round-2.md).
+See [findings](findings.md), [the plan](plan.md) and the [latest run log](logs/log-2026-12-16-round-3.md).
 
 ## Working copies
 
@@ -36,13 +35,21 @@ Inputs are shared by symlink. Each tree writes its own logs and metrics under `r
 | universal-reader | p2/universal-reader | 45c88ee | universal_reader.py | universal.json |
 | universal-audit | p2/universal-audit | 4b6b187 | universal_audit.py | audit.json |
 | weak-correction | p2/weak-correction | f7cadd4 | weaker.py | universal.json and audit.json |
+| photo-validation | p2/photo-validation | 0853c92 | round3_eval.py | validation.json |
+| hard-negatives | p2/hard-negatives | 053d2bd | hard_negatives.py | hard-negatives.json |
+| regularized-reader | p2/regularized-reader | da10a3a | regularized_reader.py | regularized.json |
+| balanced-objects | p2/balanced-objects | 7feffe5 | balanced_objects.py | balanced.json |
+| bridge-generalization | p2/bridge-generalization | 617a098 | bridge_folds.py | bridge-folds.json |
+| crossfit-shrink | p2/crossfit-shrink | b072c0d | crossfit_reader.py | crossfit.json |
+| confirm-reader | p2/confirm-reader | cf88cf3 | confirm_reader.py | confirmation.json |
+| candidate-v1 | p2/candidate-v1 | cd25963 | candidate_check.py | candidate-check.json |
 
-From the roadmap checkout, replay all fifteen or a subset. Two workers keep memory use
+From the roadmap checkout, replay all 23 or a subset. Two workers keep memory use
 down when different processes load the vocabulary projection.
 
 ```sh
 .venv/bin/python research/run_phase2.py --jobs 2
-.venv/bin/python research/run_phase2.py universal-audit weak-correction
+.venv/bin/python research/run_phase2.py crossfit-shrink confirm-reader candidate-v1
 ```
 
 The runner checks the branch in each tree. It has no collection or submission mode.

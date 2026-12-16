@@ -1,5 +1,12 @@
 # Phase 2 findings
 
+## Round 3 on 2026-12-16 UTC
+
+A threshold estimated on held-out training backgrounds improved seven-visit votes
+from 56/116 to 65/116 on 18 fresh photos, with 8/136 background errors for both.
+Gains were concentrated in people. Text-only transfer remained weak after controlling
+training size. See [round 3](experiments/round-3.md).
+
 ## Round 2 on 2026-12-16 UTC
 
 The [photo and text report](experiments/round-2.md) supersedes the synthetic pilot for decisions.
