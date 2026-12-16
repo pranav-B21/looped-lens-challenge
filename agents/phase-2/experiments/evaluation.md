@@ -29,6 +29,7 @@ to the main checkout under `research/data/`. Keep the output directories separat
 | phase2/visual-v1/ | 40 synthetic inputs stored as states, metadata and visit-44 checks |
 | transfer-v1.pt | Eight fresh synthetic images stored as block states and labels |
 | states/, proxy/, train/, broad/ | Earlier self-authored text questions and activations |
+| phase2/photos-v1/ | COCO archive, 36 photo states and 12 shared audit caches. See the [round 2 log](../logs/log-2026-12-16-round-2.md). |
 
 These files are ignored. A fresh clone needs the environment, cached Inkling
 processor, public checkpoint projection and appropriate local data. Use the
