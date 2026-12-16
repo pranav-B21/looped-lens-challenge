@@ -1,6 +1,6 @@
 # Technical notes: how a lens works, the answer lens, how it is scored (for agents)
 
-The code-level version, with file and function references, for agents working on the entry. The plain-language version for people is `agents/research.md`.
+The code-level version, with file and function references, for agents working on the entry. The plain-language version for people is `agents/phase-1/research.md`.
 
 | Section | What it covers |
 |---|---|
@@ -8,16 +8,7 @@ The code-level version, with file and function references, for agents working on
 | [The answer lens](#the-answer-lens-what-we-are-building) | What we are changing, why, the training pipeline, and the risks |
 | [How a lens is scored](#how-a-lens-is-scored) | The format check, the judge, the vote, and local scoring against the leaderboard |
 
-Measurements behind these claims are in `agents/findings.md`, what other teams score is in `agents/leaderboard.md`, and the rules any lens must follow are in `LENS_RULES.md`.
-
-## Phase 2 entry on 2026-12-12
-
-The merged runner at `59aa1a3` calls `lenses.hybrid_lens(model, h, block_states, layer)`
-after the forward pass and input cleanup. The manifest fixes visits 44, 45 and 46.
-Only 46 uses the published v8 adapter. The other calls use the logit lens. All three
-use the static filter verified by `research/phase2_filter.py`. See the
-[Phase 2 checks](log-2026-12-12-phase2.md) and [rules](../LENS_RULES.md).
-The sections below describe Phase 1 development and the old script runner.
+Measurements behind these claims are in `agents/phase-1/findings.md`, what other teams score is in `agents/phase-1/leaderboard.md`, and the rules any lens must follow are in `LENS_RULES.md`.
 
 ## How a lens works
 
@@ -49,13 +40,13 @@ Our v4 adds a fixed filter (`lenses.junk_ids`) that keeps punctuation, whitespac
 **Why it fails on reasoning questions:** the head was built for one state (the last) and one job (the next token to write).
 1. **Earlier visits use a different encoding.** The head garbles them into `,`, ` and`, ` и`. The model may hold "Saturday" at visit 38 in a direction the head does not map to that word.
 2. **The last visits have moved on to formatting.** At the chat read position (`<|message_model|>`) the model is about to think, so the head says `<|content_thinking|>`, plus topic words (`arithmetic`, `week`, `calendar`). It does not say `7` or `Saturday`.
-3. **Measured on our questions** (`agents/findings.md`): no untrained readout made arithmetic intermediates readable at any visit or position. The best reached 0.13 on one-step arithmetic. Two-hop country questions, by contrast, read at 0.90–1.00.
+3. **Measured on our questions** (`agents/phase-1/findings.md`): no untrained readout made arithmetic intermediates readable at any visit or position. The best reached 0.13 on one-step arithmetic. Two-hop country questions, by contrast, read at 0.90–1.00.
 
 **The rules shut off the cheap workarounds** (`LENS_RULES.md`):
 - reading some visits at the question's `?` and others at the read position (our v1/v3, flagged);
 - summing two positions (our first entry).
 
-Every readout of a prompt must come from one position and one visit. Within those limits the remaining lever is the lens itself, and the leaderboard agrees: top teams gained 0.1–0.2 with their visits unchanged (`agents/leaderboard.md`, snapshot 2026-11-26).
+Every readout of a prompt must come from one position and one visit. Within those limits the remaining lever is the lens itself, and the leaderboard agrees: top teams gained 0.1–0.2 with their visits unchanged (`agents/phase-1/leaderboard.md`, snapshot 2026-11-26).
 
 ## The answer lens (what we are building)
 
@@ -64,7 +55,7 @@ Every readout of a prompt must come from one position and one visit. Within thos
 - B improved over v4 (0.57), while A and C collapsed (0.68 → 0.40, 0.75 → 0.35). The lens overfits our training families, and one readout has no fallback.
 - **Next:** keep the logit-lens readouts and add trained ones next to them; broaden the training questions.
 
-The log is [log-2026-11-26-claude-answer-lens.md](log-2026-11-26-claude-answer-lens.md).
+The log is [log-2026-11-26-claude-answer-lens.md](logs/log-2026-11-26-claude-answer-lens.md).
 
 ### What changes
 
@@ -276,5 +267,5 @@ Saturday has 2 votes and Sunday 1, so the question **passes**. If δ had led wit
 ## Related
 
 - `LENS_RULES.md`: what a lens may and may not do. Scoring never overrides it.
-- `agents/leaderboard.md`: how other teams score per dataset.
-- `agents/findings.md`: what our measurements say about where the intermediates are readable.
+- `agents/phase-1/leaderboard.md`: how other teams score per dataset.
+- `agents/phase-1/findings.md`: what our measurements say about where the intermediates are readable.

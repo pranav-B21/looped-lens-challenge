@@ -2,7 +2,7 @@
 
     .venv/bin/python research/proxy/make_candidates.py
 
-Nothing in our first 13 families tracks Datasets A or C (agents/findings.md, 12-04). This writes
+Nothing in our first 13 families tracks Datasets A or C (agents/phase-1/findings.md, 12-04). This writes
 two more question directories for research/proxy/run_versions.sh:
 
 - ``broadtrain``: up to 40 questions from each family of research/data/broad/questions.jsonl

@@ -58,7 +58,7 @@ Pass rates are by exact match, over the mean of families.
   - **the trained lens** learns the trained families (dev chat 0.66–0.82 at 32–42) but **not unseen ones** (held-out 0.03–0.12 at 30–42, against 0.20–0.27 at 43–47).
   - **Designs:** the leaders' set 34, 36, 38, 39, 40 scores held-out 0.24 (logit) / 0.14 (trained), against **0.56 for v8**. Adding trained 34, 36, 39 to the logit lens at 43–46 ties v8 on held-out (0.560) and adds dev chat 0.75 → 0.80.
   - A greedy search over (visit, lens) pairs finds nothing better than v8 on held-out families (best 0.52, against 0.56).
-  - **Reading:** the leaders' advantage at 34–41 comes from their lens type (run-on: the model's own later layers run inside the readout, `agents/methods.md`), not from the visits. For a lens that decodes the state directly, the late visits 43–47 stay the right place.
+  - **Reading:** the leaders' advantage at 34–41 comes from their lens type (run-on: the model's own later layers run inside the readout, `agents/phase-1/methods.md`), not from the visits. For a lens that decodes the state directly, the late visits 43–47 stay the right place.
 - **A trained readout alone is weak on unseen families even late:** at 44 the trained lens scores held-out 0.23 against 0.46 for the logit lens, dev chat 0.89 against 0.52. It overfits the families it was trained on, which is why one trained vote among logit votes (v7, v8) works and a set of trained votes (v5) fails on A.
 - **Reading every visit at the question's last `?` beats the read position for the hybrid design** (2026-12-01, `research/qmark_lens.py`, log `research/data/qmark_lens.log`; lenses at 43–47, both positions, two losses; designs = the logit lens at 36, 43–47 with at most one trained visit). Held-out families / dev chat / dev plain:
   - **logit lens only:** read position 0.580 / 0.541 / 0.372; **at the `?` 0.668 / 0.545 / 0.451.** Untrained, the `?` adds 0.09 on unseen families. By family: translate 0.08 → 0.41, compare 0.46 → 0.60, profession 0.80 → 1.00, colour 0.78 → 0.89, but **animal_class 0.78 → 0.44**.
@@ -108,24 +108,12 @@ Pass rates are by exact match, over the mean of families.
 
 - The December 4 snapshot includes a starter run on D (0.25). That brings D to four measured versions. The proxy now excludes the two historical two-position entries and the 300 training rows by default. All 300 had exact training-input matches.
 - Across seven remaining versions, sport tracks B (Pearson 0.98, range 0.96–0.99 when omitting one version). The few-shot family on C falls from 0.77 to as low as −0.61. The few-shot result is too unstable to use for selection.
-- The v8 replay without visit 47 gained nine passes out of 434 development questions and lost none. All 174 held-out and 173 new-form outcomes stayed the same. See [the review](log-2026-12-12-review.md) for the table and commands.
+- The v8 replay without visit 47 gained nine passes out of 434 development questions and lost none. All 174 held-out and 173 new-form outcomes stayed the same. See [the review](logs/log-2026-12-12-review.md) for the table and commands.
 - On 48 fresh plain/chat pairs (96 inputs), both visit sets passed the same 17 inputs and zero pairs. The exact target was absent from all six readouts on 74 of 79 failures. Improving target coverage takes priority over further vote tuning.
-
-## 12-12 review of the Phase 2 port (Claude)
-
-- **The port reproduces.** Practice 8/10 by exact matching on 12-12 (failures: arith-10, and
-  dayafter-01 and daybefore-04, where 44/45 name only "week" and 46 ranks Sunday first). The
-  visit table in `log-2026-12-12-phase2.md` reproduces exactly with `research/phase2_visits.py`.
-- **The visit-46 adapter emits its training labels off-distribution.** In the smoke run it
-  read "Ghana, Egypt, Tokyo" at the last text token after a blue image, and "1, lose, dry,
-  closed" inside the image, while 44 and 45 read "pure, blue, RGB". With three visits it casts
-  a third of the votes; with six, a sixth. Phase 2 adds image and mid-input positions.
-- **Dataset E does not reward fewer visits** on the public board (see the 12-13 snapshot in
-  `leaderboard.md`), which weakens the main reason for cutting from six visits to three.
 
 ## 12-12 paired training at visit 46
 
-The [three-seed comparison](log-2026-12-12-paired.md) found no reliable gain from putting
+The [three-seed comparison](logs/log-2026-12-12-paired.md) found no reliable gain from putting
 75% weight on the higher loss in each pair. Compared with equal weighting, the change in
 development pairs passing was +7, 0 and −1. All fits passed 8/38 held-out pairs. The
 held-out family mean was 57.48% with equal weighting and 57.53% with harder-format
