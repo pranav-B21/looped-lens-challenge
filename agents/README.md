@@ -1,21 +1,9 @@
-# Agent work logs
+# Research notebook
 
-Notes that agents (Claude Code, Cursor, …) keep while working on this entry, so that the next session, or another agent, can pick up where the last one stopped. These notes are not part of the entry: `submission/` is what gets uploaded.
-
-| File | What it holds |
-|---|---|
-| [`log-2026-12-12-phase2.md`](log-2026-12-12-phase2.md) | Phase 2 port, visit selection and runner checks. |
-| [`log-2026-12-12-paired.md`](log-2026-12-12-paired.md) | Three paired-training seeds, error analysis and the decision to retain the v8 adapter. |
-| [`next-steps.md`](next-steps.md) | The paired-format pilot, baseline measurements and criteria for promoting a new lens. |
-| [`leaderboard.md`](leaderboard.md) | What the public leaderboard (and waka.mx/loops) shows: scores, visits other teams read, how the top teams improved over time, and what we take from it. Newest snapshot first. Refresh with `.venv/bin/python research/leaderboard.py --top 15 --history 10`. |
-| [`methods.md`](methods.md) | How other teams build their lenses, from their public write-ups (waka.mx/loops/state, interpretune's issue and HF cards), the run-on controversy, and what it means for us. |
-| [`run-on-lens.md`](run-on-lens.md) | What building a run-on lens would take: the exact method, the swap-test evidence, the compute, data and entry changes we would need, and the options. |
-| [`versions.md`](versions.md) | **Every version of our entry in one place:** design, branch and commit, leaderboard scores, and the lesson from each. Add each new version here. |
-| [`submissions.md`](submissions.md) | One row per submission, appended by `research/submit_entry.sh`. |
-| [`findings.md`](findings.md) | What we know about Inkling 2 Mini and about lenses on it, with the evidence for each claim. |
-| [`research.md`](research.md) | **For people.** What we are doing, in plain words: the forward pass, what a lens is, the answer lens and why, how scoring works, the rules, a glossary, and the user's questions with answers. Keep it free of code references, and add new questions and answers at the bottom. |
-| [`technical-notes.md`](technical-notes.md) | **For agents.** The same topics at code level: which files and functions do what, the answer-lens pipeline, and the scoring code. |
-| `log-YYYY-MM-DD-<agent>.md` | One log per agent per day: what was done, what was found, what is open. |
+Start with [intent](intent.md) and the [current status](phase-2/status.md).
+The [Phase 2 notebook](phase-2/README.md) contains the active experiments.
+The [Phase 1 archive](phase-1/README.md) keeps earlier results under the rules that applied then.
+Only `submission/` goes to the competition.
 
 ## Conventions
 

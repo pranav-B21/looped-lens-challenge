@@ -1,11 +1,5 @@
 # Submissions
 
-## Phase 2 via `submit.py --wait`
-
-| Submission ID (UTC) | Branch | Commit | Visits | Result |
-|---|---|---|---|---|
-| `20261213T012359-26ab0eed` | idea/phase2 | 2320cc6 | 44, 45, 46 | Dataset A exited with code 1. No score. |
-
 ## Phase 1 via `research/submit_entry.sh`
 
 | UTC | Branch | Commit | Overall | A | B | C | D | Visits |

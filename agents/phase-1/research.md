@@ -2,7 +2,7 @@
 
 A guide to the Looped Lens Challenge and our entry, written to be understood rather than to point
 at code. Questions get answered at the bottom as they come up. (The code-level version, for
-agents, is `agents/technical-notes.md`.)
+agents, is `agents/phase-1/technical-notes.md`.)
 
 ---
 
@@ -93,12 +93,6 @@ reasoning ones (arithmetic, "the day after Friday").
 ---
 
 ## 4. What we are changing: the answer lens
-
-**Phase 2 candidate, December 12.** We use the model’s own translator at visits 44 and 45
-and v8’s learned adjustment at 46. Each visit reads only its own active state. The model
-also supplies earlier blocks at that position. Our earlier tests of simple blends gave little
-benefit, so we leave those blocks unused. The paired training pilot did not beat the original
-adjustment on unfamiliar families.
 
 **The idea:** keep the model's own translator, but put a small **adjustment** in front of it,
 one per visit, that we **train** to make the translator read the page correctly.
@@ -224,11 +218,6 @@ output layer is the model's own, used unchanged:
 
 ## 5. How a lens is scored
 
-**Phase 2 averages five dataset scores.** Three score individual questions by voting.
-Another groups questions in pairs and requires both to pass. The fifth gives the judge no
-options. It scores each line separately and averages the share accepted. A weak visit can
-cost points there even when it usually abstains in a vote.
-
 For the voting tasks, one of five options is the intermediate. The other four are
 distractors, sometimes including the model’s final answer.
 
@@ -277,13 +266,6 @@ make it a tie, and it would **fail**.
 ---
 
 ## 6. What the leaderboard tells us
-
-**Why we chose three visits for Phase 2.** On the 96-input diagnostic, visits 5, 36,
-46 and 47 passed 10 questions. Visits 44–46 passed 17, matching the six-visit entry.
-Across the 174 held-out inputs, reducing six visits to three raised the share of lines
-containing the exact target from 28.3% to 37.7%. The family average fell from 59.2% to
-57.1%, and complete pairs fell from 8 to 7 out of 38. The open-ended judge may value
-different things. These figures are local tradeoffs and cannot predict our board score.
 
 **December 12 review.** On the four public Phase 1 datasets, v8 scored 0.586 and 0.578
 on two runs. The next experiment, v9, answered every practice question correctly but scored
@@ -417,7 +399,7 @@ output layer, and it learns to make the hidden state's top words show the questi
 
 **How are other teams solving this? (asked 2026-11-30)**
 Most of the top teams use a different kind of lens from ours. Details and sources are in
-`agents/methods.md`.
+`agents/phase-1/methods.md`.
 - **Ours, the "read the page" kind:** take the page at one visit and translate it with the model's
   own translator, after a small trained adjustment. The lens has to understand the page by itself.
 - **Theirs, the "let the model finish" kind** (called run-on, or mid-loop restart): take the page
@@ -433,7 +415,7 @@ Most of the top teams use a different kind of lens from ours. Details and source
   - We should ask on the Discord before copying it.
 
 **What would it take for us to build a run-on lens? (asked 2026-11-30)**
-The full answer is in `agents/run-on-lens.md`. In short:
+The full answer is in `agents/phase-1/run-on-lens.md`. In short:
 - **What it is:** at a middle visit (36–40), we nudge the page with a small trained change, put it
   back, and let the model finish its own thinking. The model's final word is the readout. With no
   nudge, it is just the model's own answer, so all the "reading" comes from the nudge.
