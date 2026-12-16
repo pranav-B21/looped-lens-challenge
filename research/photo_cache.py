@@ -52,6 +52,17 @@ def split_images(areas):
     return split
 
 
+def audit_split(areas):
+    # Never use another crop from the 36 source images of the original pilot.
+    used = split_images(areas)
+    available = sorted(set(areas)-set(used))
+    y = {k: areas[k][:,[0,2,3,4,5]].max().item() for k in available}
+    rng = random.Random(109)
+    present = rng.sample([k for k in available if y[k] >= .20], 6)
+    absent = rng.sample([k for k in available if y[k] == 0], 6)
+    return {k:"audit" for k in present+absent}
+
+
 def prepare():
     if hashlib.sha256(ARCHIVE.read_bytes()).hexdigest() != SHA:
         raise ValueError("Unexpected COCO archive")
@@ -60,7 +71,7 @@ def prepare():
         areas = {Path(p).stem:mask_areas(z.read(p).decode().splitlines())
                  for p in z.namelist() if "/labels/" in p and p.endswith(".txt")}
         areas = {k:v for k,v in areas.items() if f"coco128-seg/images/train2017/{k}.jpg" in z.namelist()}
-        for key, split in split_images(areas).items():
+        for key, split in audit_split(areas).items():
             raw = z.read(f"coco128-seg/images/train2017/{key}.jpg")
             img = Image.open(io.BytesIO(raw)).convert("RGB").resize((160,160), Image.Resampling.LANCZOS)
             text = CHAT.format(proc.image_token + "\nDescribe this image.")
@@ -98,9 +109,9 @@ def main():
     parser.add_argument("--collect", action="store_true")
     args = parser.parse_args()
     cases = list(prepare())
-    if len({m["sha"] for m, _, _ in cases}) != 36:
+    if len({m["sha"] for m, _, _ in cases}) != 12:
         raise ValueError("Duplicate source")
-    for part in ("train", "dev", "test"):
+    for part in ("audit",):
         y = torch.cat([m["areas"] for m, _, _ in cases if m["split"] == part])
         print(part, len(y), (y >= .20).sum(0).tolist(), flush=True)
     if not args.collect:
@@ -110,7 +121,7 @@ def main():
     from nnsight import TransformersModel
     pending = []
     for meta, t, pos in cases:
-        path = CACHE / f"photo-{meta['image']}.pt"
+        path = ROOT / "research/data" / f"audit-{meta['image']}.pt"
         if path.exists():
             saved = torch.load(path, weights_only=True)
             if any(saved[k] != meta[k] for k in ("sha", "split")) or tuple(saved["states"]) != VISITS:
