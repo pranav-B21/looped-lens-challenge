@@ -1,15 +1,15 @@
 # Phase 2 status
 
-Updated 2026-12-16 UTC. The best recorded entry remains **0.399**, the simple lens at
-`b668c03`. Practice reproduced 6/10 by exact match. The official runner returned all
-seven visits and ten tokens per visit on six custom inputs. No experimental code is
-in `submission/`.
+Updated 2026-12-16 UTC. **0.4000, rank 60 of 69** on the Phase 2 board. The
+first photo reader scored 0.0014 above the simple lens at `b668c03`. Dataset A
+fell from 0.3029 to 0.3000. [Full comparison](experiments/round-3.md).
 
-**Stage 5 — candidate passed the official runner checks.** The [third round](experiments/round-3.md)
+**Stage 5 — scored.** The [third round](experiments/round-3.md)
 candidate at `.worktrees/candidate-v1` loaded the published checkpoint on NDIF.
 It matched all ten baseline practice outcomes, completed six custom inputs and
 reproduced the expected visit-46 object votes on 18 selected photo patches.
-The roadmap checkout retains the original baseline. No leaderboard attempt was made.
+The roadmap checkout retains the original baseline. The submission ID is
+`20261216T045353-3a1e9746`.
 
 See [findings](findings.md), [the plan](plan.md) and the [latest run log](logs/log-2026-12-16-round-3.md).
 

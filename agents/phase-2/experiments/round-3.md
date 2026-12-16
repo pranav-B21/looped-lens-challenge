@@ -2,7 +2,26 @@
 
 2026-12-16 UTC. **The first candidate passed both offline panels.** It improved
 object recovery without increasing measured background errors. Most of the extra
-correct votes named people. We have no new leaderboard measurement.
+correct votes named people. The leaderboard showed no improvement on Dataset A.
+
+## Official Phase 2 result
+
+The [leaderboard](https://ndif-looped-lens-challenge.hf.space/) scored the candidate
+at **0.4000**. Rank stayed at 60 of 69 teams. The organizer reported 448.14 seconds.
+
+| Measure | Simple lens | Candidate | Change |
+|---|---:|---:|---:|
+| Overall | 0.3986 | 0.4000 | +0.0014 |
+| A | 0.3029 | 0.3000 | −0.0029 |
+| B | 0.7600 | 0.7600 | 0 |
+| C | 0.2500 | 0.2600 | +0.0100 |
+| D | 0.6600 | 0.6600 | 0 |
+| E | 0.0200 | 0.0200 | 0 |
+
+Only C increased. One comparison cannot distinguish that small change from run
+variation. The local test measured five object labels with a strict plurality.
+We do not know which tasks the organizers assign to A. Test broader vocabulary
+and individual readouts on local data before relying on this proxy again.
 
 ## Why the threshold helps
 

@@ -12,16 +12,16 @@ passes the [evaluation checks](experiments/evaluation.md).
 | 2. Inspect visual states | Done for pilot | Studied 48 pilot photos and 66 additional photos in Round 3. |
 | 3. Calibrate logits | Rejected | Both variants reduced patch and text recovery. |
 | 4. Fit a visual probe | Photo pilot done | Colour transfer failed. Object maps beat both matched controls. |
-| 5. Integrate | Passed remote checks | [Runner results](logs/log-2026-12-16-round-3.md) for `p2/candidate-v1`. |
+| 5. Integrate | Scored 0.4000 | [Official result](experiments/round-3.md) for `p2/candidate-v1`. Rank unchanged. |
 | 6. Read text intermediates | Three rounds tested | Fixed-budget domain holdouts still favor the plain reader overall. |
 | 7. Study loop structure | Photo sweep complete | Retain seven visits. Only visit 46 changes. |
 | 8. Report results | Updated | [Round 3 report](experiments/round-3.md) includes independent confirmation and limitations. |
 
 ## Next steps
 
-1. Review the evidence for the candidate. The 18-patch remote comparison tests
-   implementation agreement. The broader offline gains were concentrated in people.
-2. Get explicit approval before any leaderboard submission. The main checkout
+1. Check how often the edit improves a single readout across a broader range of
+   labels and visits. The offline plurality gain did not carry over to Dataset A.
+2. Get explicit approval before each further leaderboard submission. The main checkout
    still holds the simple 0.399 control.
 
 The shared reader applies the same fixed transformation to every visit-46 input.
