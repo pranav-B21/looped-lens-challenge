@@ -4,7 +4,7 @@ Branch `version1`, from `main` at 6668f34. All work below is on that branch.
 
 ## Done
 
-- **Read the sources:** the README, AGENTS.md, the nnsight walkthrough and remote-execution pages, the tutorials, the challenge page, the model card, the nnsight blog on Inkling 2 Mini, and the model's modeling code. What we learned is in [findings.md](findings.md).
+- **Read the sources:** the README, AGENTS.md, the nnsight walkthrough and remote-execution pages, the tutorials, the challenge page, the model card, the nnsight blog on Inkling 2 Mini, and the model's modeling code. What we learned is in [findings.md](../findings.md).
 - **Practice baseline:** the starter scores 0.60 locally, 6 of 10. Recall questions pass; arithmetic and calendar questions fail.
 - **A local run stalled once:** `submit.py --local` sat for 36 minutes in an SSL read from NDIF after writing its readouts. Reruns finished in 47–59 s, so it was most likely a transient NDIF or network hang.
 - **Stage 0** (commit faa7cd8): `submission/main.py` gives each request 300 s and up to 3 attempts, within a 13-minute budget per dataset. A batch that keeps failing is skipped, and the run always exits 0 via `os._exit(0)` after writing. `LENS_QUESTIONS_PER_REQUEST` sets the batch size. Tested with 4 per request: 3 requests, 108 s, 0.60.
@@ -12,7 +12,7 @@ Branch `version1`, from `main` at 6668f34. All work below is on that branch.
   - `research/make_questions.py`: 434 questions in 8 families (`sport`, `instrument`, `country`, `arith1`, `shift1`, `hop_country`, `arith2`, `shift2`), each in chat and plain form.
   - `research/probe_visits.py`: 48 visits × 4 readouts × the last 12 positions, returning option-token ranks.
   - `research/analyze_probe.py` and `research/score.py`.
-- **Leaderboard watch:** added `research/leaderboard.py`, [leaderboard.md](leaderboard.md) and this folder.
+- **Leaderboard watch:** added `research/leaderboard.py`, [leaderboard.md](../leaderboard.md) and this folder.
 - **Cleanup outside the repo:** removed the old Recurse hooks from `~/.claude/settings.json` and emptied `~/.claude/CLAUDE.md`.
 
 ## Found
@@ -29,7 +29,7 @@ Branch `version1`, from `main` at 6668f34. All work below is on that branch.
 ## Later (2026-11-24 UTC): Stage 2, lens v1
 
 - **Probe:** finished, 434 questions, as 3 parallel shards (`--shard i/n`).
-- **The decision** is in [findings.md](findings.md): read the question's `?` for calendar intermediates; use fewer readouts.
+- **The decision** is in [findings.md](../findings.md): read the question's `?` for calendar intermediates; use fewer readouts.
 - **Lens v1** in `submission/main.py`: the starter's logit lens at visits 44, 45 and 47 (read position) and visit 46 (the question's last `?`).
 - **Results:**
   - dev set through `main.py`: chat 0.711 (the probe predicted 0.703), plain 0.393; the starter scores 0.550 and 0.382;
@@ -43,7 +43,7 @@ Branch `version1`, from `main` at 6668f34. All work below is on that branch.
 
 ## 2026-11-24 ~18:00 UTC: lens v2 (junk filter), after a leaderboard refresh
 
-- **Leaderboard:** 120 entries, top 0.790. Single-readout entries are near the top; notes in [leaderboard.md](leaderboard.md).
+- **Leaderboard:** 120 entries, top 0.790. Single-readout entries are near the top; notes in [leaderboard.md](../leaderboard.md).
 - **`research/try_lenses.py`:** many variants in one pass: 8 late visits × {active, MoE input} × {read, ?} × {raw, junk-filtered}, plus 7 pooled lists.
   - **`research/score_variants.py`** scores them.
   - **Pooled single readouts** reach 0.62 on chat against v1's 0.70: they lose two-hop questions.

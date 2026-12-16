@@ -1,8 +1,8 @@
 # Paired training plan for the six-visit lens
 
-**Phase 1 pilot complete.** The [Phase 2 entry](log-2026-12-12-phase2.md) keeps the
+**Phase 1 pilot complete.** The [Phase 2 entry](../phase-2/logs/log-2026-12-12-phase2.md) keeps the
 original adapter at 46 and uses three visits. The harder-format advantage on
-seed 0 did not repeat. See [the three-seed report](log-2026-12-12-paired.md) for the
+seed 0 did not repeat. See [the three-seed report](logs/log-2026-12-12-paired.md) for the
 measurements, training-weight caveat and follow-up experiment.
 
 **Research question**
@@ -10,7 +10,7 @@ measurements, training-weight caveat and follow-up experiment.
 Does giving more training weight to the weaker format of each
 question help the lens find the intermediate in both formats on unfamiliar tasks?
 
-The [December 12 review](log-2026-12-12-review.md) found that the exact target was absent
+The [December 12 review](logs/log-2026-12-12-review.md) found that the exact target was absent
 from every readout on 74 of 79 failures. Keep visits 24, 36, 43, 44, 45 and 46, the
 prescribed position, the token filter and the five plain logit readouts fixed. Change only
 the training of the rank-64 adapter at 46. Keep the published v8 weights as the reference.

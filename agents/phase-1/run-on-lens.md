@@ -1,7 +1,7 @@
 # What it would take to build a run-on lens
 
 A deep dive written on 2026-11-30, for deciding whether, and how, to build one. Nothing here is
-built yet. The overview of other teams' methods is in `agents/methods.md`. This file covers how
+built yet. The overview of other teams' methods is in `agents/phase-1/methods.md`. This file covers how
 the run-on lens works in detail, what building one would require from us, and the risks.
 
 **Bottom line:**

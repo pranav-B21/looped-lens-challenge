@@ -1,7 +1,7 @@
 # How other teams build their lenses
 
 What other teams have published about their methods, as of 2026-11-30. The leaderboard itself
-shows only scores and visits (`agents/leaderboard.md`); this file is about **how** lenses are
+shows only scores and visits (`agents/phase-1/leaderboard.md`); this file is about **how** lenses are
 built. Everything here is the teams' own description or one participant's analysis, not
 verified by us. Refresh it when new write-ups appear.
 
