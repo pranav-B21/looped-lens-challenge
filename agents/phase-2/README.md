@@ -4,6 +4,9 @@ Start with [status](status.md) and [plan](plan.md).
 
 ## Experiments
 
+- [Round 3 candidate and text transfer](experiments/round-3.md)
+- [Round 3 run log](logs/log-2026-12-16-round-3.md)
+
 - [Round 2 photo and reasoning results](experiments/round-2.md)
 - [Round 2 run log](logs/log-2026-12-16-round-2.md)
 - [Visual reading and transfer](experiments/visual-lens.md)
