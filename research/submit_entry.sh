@@ -12,7 +12,7 @@
 #    (default 0.65: above the plain logit lens's 0.60, so a broken entry is caught).
 # 5. Waits for the team's 2-hour submission slot to open (checks every 5 minutes).
 # 6. Submits with `submit.py --wait` and prints the A/B/C scores.
-# 7. Appends the result to agents/submissions.md and saves a leaderboard snapshot.
+# 7. Appends the result to the Phase 1 submission log and saves a leaderboard snapshot.
 #
 # Everything it prints also goes to research/data/submissions/<UTC time>.log. Stopping it while it
 # waits for the slot is safe; stopping it after "submitting" only stops the watching (the
@@ -117,8 +117,11 @@ B="$(echo "$RESULT" | awk '$1 == "Dataset" && $2 == "B" {print $3}')"
 C="$(echo "$RESULT" | awk '$1 == "Dataset" && $2 == "C" {print $3}')"
 D="$(echo "$RESULT" | awk '$1 == "Dataset" && $2 == "D" {print $3}')"
 VISITS="$(echo "$RESULT" | grep -o 'Layers read: .*' || true)"
-[ -f agents/submissions.md ] || printf '# Submissions made with research/submit_entry.sh\n\n| UTC | Branch | Commit | Overall | A | B | C | D | Visits |\n|---|---|---|---|---|---|---|---|---|\n' > agents/submissions.md
-printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' "$STAMP" "$BRANCH" "$COMMIT" "${SCORE:-?}" "${A:-?}" "${B:-?}" "${C:-?}" "${D:-?}" "${VISITS#Layers read: }" >> agents/submissions.md
-echo "appended to agents/submissions.md (not committed)"
+# Old branches checked out above may predate the archive split.
+RECORD=agents/submissions.md
+if [ -d agents/phase-1 ]; then RECORD=agents/phase-1/submissions.md; fi
+[ -f "$RECORD" ] || printf '# Submissions made with research/submit_entry.sh\n\n| UTC | Branch | Commit | Overall | A | B | C | D | Visits |\n|---|---|---|---|---|---|---|---|---|\n' > "$RECORD"
+printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' "$STAMP" "$BRANCH" "$COMMIT" "${SCORE:-?}" "${A:-?}" "${B:-?}" "${C:-?}" "${D:-?}" "${VISITS#Layers read: }" >> "$RECORD"
+echo "appended to $RECORD (not committed)"
 "$PY" research/leaderboard.py --top 10 --team "Pranav B" 2>&1 | sed -n '1,13p;/^Pranav B/,$p' || true
 say "done; full log in $LOG"

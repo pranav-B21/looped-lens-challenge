@@ -2,7 +2,7 @@
 
     .venv/bin/python research/qmark_lens.py [--epochs 40] [--lam 1.0] [--retrain]
 
-Two untested ideas from agents/methods.md, both within LENS_RULES.md:
+Two untested ideas from agents/phase-1/methods.md, both within LENS_RULES.md:
 - **Position:** read every visit of a prompt at its last "?" (the read position when it has none),
   a punctuation rule the rules list as allowed. v5 read there with a single trained readout and
   lost A and C; v8's hybrid (logit lens at several visits, one trained readout) was never tried
