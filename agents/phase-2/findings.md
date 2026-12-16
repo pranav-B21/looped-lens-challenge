@@ -1,5 +1,14 @@
 # Phase 2 findings
 
+## Round 2 on 2026-12-16 UTC
+
+The [photo and text report](experiments/round-2.md) supersedes the synthetic pilot for decisions.
+The frozen colour probe got 8/45 on photos against a frequency baseline of 14/45.
+A shared visit-46 edit improved seven-visit object votes from 36/90 to 64/90 but
+increased false positives on new negative patches from 6/133 to 27/133.
+Distractor training improved familiar bridge tasks. The gain disappeared on new
+families. Keep the current entry and test harder negatives.
+
 ## 2026-12-16 UTC
 
 | Observation | Evidence | Decision |
