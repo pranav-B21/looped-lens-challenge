@@ -9,28 +9,25 @@ passes the [evaluation checks](experiments/evaluation.md).
 |---|---|---|
 | 0. Organize | Done | Keep the [Phase 1 archive](../phase-1/README.md) separate. |
 | 1. Establish baseline | Done | Keep the seven-visit 0.399 entry. |
-| 2. Inspect visual states | Done for pilot | Tested 48 real photos after synthetic controls. |
+| 2. Inspect visual states | Done for pilot | Studied 48 pilot photos and 66 additional photos in Round 3. |
 | 3. Calibrate logits | Rejected | Both variants reduced patch and text recovery. |
 | 4. Fit a visual probe | Photo pilot done | Colour transfer failed. Object maps beat both matched controls. |
-| 5. Integrate | Offline candidate only | A single shared edit improved object votes but produced too many false object labels. |
-| 6. Read text intermediates | Second trial complete | The distractor loss improved familiar tasks but did not generalize reliably. |
-| 7. Study loop structure | Photo sweep complete | Compared three core passes and late visits. Confirm on more classes. |
-| 8. Report results | Updated | [Round 2 report](experiments/round-2.md) records evidence and limitations. |
+| 5. Integrate | Passed offline checks | Isolated candidate on `p2/candidate-v1`. Official checks pending checkpoint hosting. |
+| 6. Read text intermediates | Three rounds tested | Fixed-budget domain holdouts still favor the plain reader overall. |
+| 7. Study loop structure | Photo sweep complete | Retain seven visits. Only visit 46 changes. |
+| 8. Report results | Updated | [Round 3 report](experiments/round-3.md) includes independent confirmation and limitations. |
 
-## Next experiments
+## Next steps
 
-1. **Specificity.** Add independent photos lacking the target objects and difficult
-   background patches to the shared reader's training set. Keep the output vocabulary
-   and visits fixed. Compare with the frozen full and half corrections.
-2. **Confirmation.** Hold out new photographs with multiple object classes. Measure
-   false names, correct votes, paired text performance and coverage by image. Freeze
-   thresholds before the test. Long NDIF collections need explicit approval.
-3. **Integration.** Only advance a candidate that improves object recovery without
-   a material increase in false labels or text errors. Run practice, custom inputs,
-   timing and filter checks on that entry. Ask before each submission.
+1. After approval to host the checkpoint, verify its digest from a clean download.
+   Run the candidate on practice and custom prompts through the official runner.
+2. Check that the remote implementation reads the same patches as the offline
+   candidate, with no text regressions. Check timing, filter and request size.
+3. Review the results and ask before any leaderboard submission. The main
+   checkout still holds the simple 0.399 control.
 
-The current shared reader uses one fixed transformation on every visit-46 input.
-The question below only applies if we pursue a separate routing design.
+The shared reader applies the same fixed transformation to every visit-46 input.
+The question below only applies to a separate routing design.
 
 ## Unsent question for the organizers
 
