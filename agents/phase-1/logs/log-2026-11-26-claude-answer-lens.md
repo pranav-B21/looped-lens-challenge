@@ -34,7 +34,7 @@ Branch `idea/answer-lens`, started from the compliant v4 (`idea/one-position`, d
   - Fixed: each request now times out (`--timeout`, 600 s here) and is sent again, and the script ends with `os._exit(0)`.
   - Restarted at 01:30. The 13 training and 5 dev batches already collected are kept.
   - The fix is committed as 06a0516. Committing does not change the file the running collectors read.
-- **The other session's commits on this branch:** ed572e4 (agents/research.md, technical-notes.md) and 5c9c7ee (a `CLAUDE.md` addition pointing agents to the notes). The user has been told about the `CLAUDE.md` change, and it is the user's call.
+- **The other session's commits on this branch:** ed572e4 (agents/phase-1/research.md, technical-notes.md) and 5c9c7ee (a `CLAUDE.md` addition pointing agents to the notes). The user has been told about the `CLAUDE.md` change, and it is the user's call.
 
 ## Now (01:30)
 
@@ -263,7 +263,7 @@ The `?`-position weights are in `research/data/answer_lens-qmark.safetensors`. S
   4. `submit.py --local` must reach `MIN_PRACTICE` (default 0.65);
   5. waits for the slot;
   6. `submit.py --wait`;
-  7. appends to `agents/submissions.md` and prints a leaderboard snapshot.
+  7. appends to `agents/phase-1/submissions.md` and prints a leaderboard snapshot.
 - **The log** goes to `research/data/submissions/<UTC>.log`.
 
 ## 08:04 v6 submitted by the user with research/submit_entry.sh

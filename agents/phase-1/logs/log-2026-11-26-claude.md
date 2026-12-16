@@ -2,12 +2,12 @@
 
 ## Done
 
-- **Snapshot of the leaderboard at 19:10 UTC** (751 entries, 103 teams), from the public API that waka.mx/loops charts. The patterns are in `agents/leaderboard.md`, under "Snapshot 2026-11-26".
+- **Snapshot of the leaderboard at 19:10 UTC** (751 entries, 103 teams), from the public API that waka.mx/loops charts. The patterns are in `agents/phase-1/leaderboard.md`, under "Snapshot 2026-11-26".
 - **`research/leaderboard.py` options:**
   - `--history N` prints the top N teams' submissions in time order;
   - `--team NAME` prints one team's;
   - flagged entries are marked.
-- **`CLAUDE.md` now lists `agents/leaderboard.md`** as a resource to read before choosing what to build.
+- **`CLAUDE.md` now lists `agents/phase-1/leaderboard.md`** as a resource to read before choosing what to build.
 
 ## Found
 

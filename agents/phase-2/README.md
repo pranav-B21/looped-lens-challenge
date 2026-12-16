@@ -1,0 +1,24 @@
+# Phase 2 research
+
+Start with [status](status.md) and [plan](plan.md).
+
+## Experiments
+
+- [Visual reading and transfer](experiments/visual-lens.md)
+- [Loop dynamics](experiments/loop-dynamics.md)
+- [Intermediate supervision](experiments/intermediate-lens.md)
+- [Evaluation and replay](experiments/evaluation.md)
+- [December 16 pilot log](logs/log-2026-12-16-codex.md)
+
+## Records
+
+- [findings](findings.md)
+- [leaderboard](leaderboard.md)
+- [2026-12-15-intent](logs/2026-12-15-intent.md)
+- [log-2026-12-12-claude-phase2-review](logs/log-2026-12-12-claude-phase2-review.md)
+- [log-2026-12-12-phase2](logs/log-2026-12-12-phase2.md)
+- [methods](methods.md)
+- [research](research.md)
+- [submissions](submissions.md)
+- [technical-notes](technical-notes.md)
+- [versions](versions.md)
