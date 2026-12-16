@@ -24,6 +24,14 @@ SCRIPTS = {
     "universal-reader": "universal_reader.py",
     "universal-audit": "universal_audit.py",
     "weak-correction": "weaker.py",
+    "photo-validation": "round3_eval.py",
+    "hard-negatives": "hard_negatives.py",
+    "regularized-reader": "regularized_reader.py",
+    "balanced-objects": "balanced_objects.py",
+    "bridge-generalization": "bridge_folds.py",
+    "crossfit-shrink": "crossfit_reader.py",
+    "confirm-reader": "confirm_reader.py",
+    "candidate-v1": "candidate_check.py",
 }
 
 
