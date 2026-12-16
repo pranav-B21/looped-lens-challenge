@@ -8,8 +8,8 @@ from universal_reader import KEEP, WORDS, decode, fit
 from visual_eval import BASE, Head, report
 
 
-def votes(predictions):
-    counts = (torch.stack(predictions)[:,:,None] == torch.arange(len(WORDS))).sum(0)
+def votes(predictions, classes=len(WORDS)):
+    counts = (torch.stack(predictions)[:,:,None] == torch.arange(classes)).sum(0)
     values, indices = counts.topk(2)
     return indices[:,0].masked_fill(values[:,0] == values[:,1], -1)
 

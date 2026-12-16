@@ -66,7 +66,7 @@ def read(head, x, method):
 def photo_score(photos, lines, count):
     areas = torch.cat([p["areas"][:,:count] for p in photos])
     truth = areas>=.20
-    pred = votes([first_named(lines[v],WORDS[:count]) for v in BASE])
+    pred = votes([first_named(lines[v],WORDS[:count]) for v in BASE], classes=count)
     result = summary(pred,truth,areas)
     result["class_hits"] = {k:[int(((pred==i)&truth[:,i]).sum()),int(truth[:,i].sum())]
                             for i,k in enumerate(WORDS[:count])}
