@@ -1,13 +1,59 @@
-"""A plain logit lens with a fixed junk filter. No trained weights, no downloads.
+"""Shared rank-five correction at visit 46, plain logit lens at all other visits.
 
-Each call reads one layer visit's running state ``h`` at the position the runner chose, puts it
-through the model's own final norm and unembedding, and returns the ten best token ids. Tokens that
-can never name an answer are left out: ids with no letter or digit, ids over 64 characters, control
-tokens such as ``<|content_thinking|>``, and the padding rows past the tokenizer's vocabulary. The
-list is the same for every question; ``research/phase2_filter.py`` builds and checks it.
+The edit is applied independently to every visit-46 state. Its ReLU offset
+comes from out-of-fold training background scores. No modality selection.
+Only static tensors and the fixed vocabulary filter are cached.
 """
 
 import torch
+
+REPOSITORY = "pranavbelligundu/inkling-looped-lens"
+CHECKPOINT = "photo-reader-v1-a9e6bddb07f6.safetensors"
+DIGEST = "a9e6bddb07f69f69edf25accb5e2529ca7709f4e48ba96ef310f166179b0e8d9"
+_weights = None
+
+
+def fetch(repository, filename):
+    """Read the public safetensors file once with bounded network retries."""
+    import hashlib
+    import time
+    import urllib.request
+    import safetensors.torch
+
+    url = f"https://huggingface.co/{repository}/resolve/main/{filename}"
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=20) as response:
+                data = response.read()
+            break
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+    if hashlib.sha256(data).hexdigest() != DIGEST:
+        raise ValueError("Unexpected checkpoint digest")
+    return safetensors.torch.load(data)
+
+
+def _edit(h):
+    global _weights
+    if _weights is None:
+        _weights = fetch(REPOSITORY, CHECKPOINT)
+    if _weights["A"].device != h.device:
+        _weights = {name:t.to(h.device) for name,t in _weights.items()}
+    x = h.float()
+    rms = (x.square().mean() + 1e-6).sqrt()
+    u = x / rms / x.size(-1)**.5
+    evidence = u @ _weights["A"] + _weights["bias"]
+    delta = torch.relu(evidence - _weights["threshold"]) @ _weights["B"]
+    return (x + .25 * rms * delta).to(h.dtype)
+
+
+def shared_lens(model, h, block_states, layer):
+    if layer == 46:
+        h = _edit(h)
+    return logit_lens(model, h, block_states, layer)
+
 
 VOCABULARY = 200_058  # rows of lm_head past this are padding with no text
 

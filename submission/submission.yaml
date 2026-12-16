@@ -1,2 +1,2 @@
-lens: lenses.logit_lens
+lens: lenses.shared_lens
 layers: [24, 36, 43, 44, 45, 46, 47]
