@@ -1,67 +1,82 @@
-"""Verify the candidate entry with the frozen local checkpoint, no external calls."""
-from pathlib import Path
+"""Offline v2 equivalence check against the Round 5 reference at every visit."""
 import io
+import json
+from pathlib import Path
 import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import torch
 from safetensors.torch import load_file
+import torch
 
-from confirm_reader import projected
-from paired_lens import DATA, load_46
-from photo_eval import inputs
-from round3_eval import photo_score, read
-from round3_photos import load_fresh, load_split
-from score import read_jsonl
-from visual_eval import BASE, Head, ROOT, lenses, report
-
-sys.path.insert(0,str(ROOT))
+ROOT = Path(__file__).resolve().parents[1]
+TREES = ROOT.parent
+sys.path.insert(0, str(ROOT / "submission"))
+import lenses
+sys.path.insert(0, str(ROOT))
 from runner.lens import load_entry
+sys.path.insert(0, str(TREES / "r5-validation/research"))
+from r5_eval import checkpoint, panel, project, VISITS
+from r4_audit import candidate
 
 
+@torch.inference_mode()
 def main():
+    torch.set_num_threads(3)
     function, visits = load_entry(ROOT / "submission/submission.yaml")
-    assert tuple(visits)==BASE and function=="lenses.shared_lens"
-    path = DATA/"photo-reader-v1.safetensors"
-    weights = load_file(str(path))
-    visual = inputs(load_split("confirm")+load_fresh(),46)[:,0]
-    text = load_46("heldout",read_jsonl(DATA/"proxy/questions/heldout/questions.jsonl"))
-    states = torch.cat([visual,text]).bfloat16()
-    expected = torch.stack([projected(h,weights) for h in states])
-    batch = projected(states,weights)
-    lenses._weights = None
-    with patch("urllib.request.urlopen", return_value=io.BytesIO(path.read_bytes())) as get:
-        actual = torch.stack([lenses._edit(h) for h in states])
-        assert get.call_count==1
-    if not torch.equal(expected, actual):
-        raise ValueError("Entry differs from the frozen reader")
-    head = Head()
-    model = SimpleNamespace(model=SimpleNamespace(language_model=SimpleNamespace(norm=lambda x:x)),
-                            lm_head=head.logits)
-    changed = (states!=actual).any(1).nonzero().flatten()
-    checks = 0
-    for i in [int(changed[0]),len(states)-1]:
-        for v in visits:
-            ids = lenses.shared_lens(model,states[i],torch.empty(0,2304),v)
-            baseline = lenses._top(head.logits(expected[i] if v==46 else states[i]))
-            if ids.shape!=(10,) or not torch.equal(ids,baseline) or ids.max()>=lenses.VOCABULARY:
-                raise ValueError("Token contract failed")
-            checks += 1
-    result = dict(states=len(states),changed=len(changed),lines_checked=checks,
-                  file_bytes=path.stat().st_size,fetches=get.call_count)
-    result["batch_rounding_differences"] = int((batch!=actual).sum())
-    for part,photos in (("validation",load_split("confirm")),("fresh",load_fresh())):
-        lines = {v:read(head,inputs(photos,v)[:,0],lambda h:h) for v in BASE}
-        edited = torch.stack([lenses._edit(h) for h in inputs(photos,46)[:,0].bfloat16()])
-        lines[46] = read(head,edited.float(),lambda h:h)
-        result[part] = {}
-        for n in (5,8):
-            r = photo_score(photos,lines,n)
-            result[part][n] = [r["right"],r["wrong"],r["false"]]
+    if tuple(visits) != VISITS or function != "lenses.shared_lens":
+        raise ValueError("Unexpected manifest")
+    paths = {24: TREES / "r4-refit/research/data/r4-five-24.safetensors",
+             46: TREES / "candidate-v1/research/data/photo-reader-v1.safetensors"}
+    blobs = {lenses.CHECKPOINTS[v][0]: path.read_bytes() for v, path in paths.items()}
+    params = checkpoint()
+    v1 = candidate()
+    _, _, _, states, _ = panel()
+    expected = {}
+    changed = {}
+    lenses._weights.clear()
+    def respond(url, timeout):
+        return io.BytesIO(blobs[url.rsplit("/", 1)[1]])
+    with patch("urllib.request.urlopen", side_effect=respond) as get:
+        with patch.object(lenses, "logit_lens", lambda model, h, blocks, v: h):
+            for i, v in enumerate(visits):
+                x = states[:, i]
+                if v == 24:
+                    y = torch.stack([project(h, params) for h in x])
+                elif v == 46:
+                    y = torch.stack([v1(h) for h in x])
+                else:
+                    y = x
+                actual = torch.stack([lenses.shared_lens(None, h.clone(), None, v) for h in x])
+                if not torch.equal(actual, y):
+                    raise ValueError(f"State mismatch at {v}")
+                expected[v] = y
+                changed[v] = (y != x).any(1).nonzero().flatten().tolist()
+
+        weights = load_file(str(TREES.parent / "research/data/unembed.safetensors"))
+        def norm(x):
+            x = x.float()
+            return (x * (x.square().mean() + 1e-6).rsqrt() * weights["norm"].float()).bfloat16()
+        def head(x):
+            return (weights["unembed"] @ x.to(weights["unembed"].dtype)).float()
+        model = SimpleNamespace(model=SimpleNamespace(language_model=SimpleNamespace(norm=norm)), lm_head=head)
+        checks = 0
+        for idx in [changed[24][0], changed[46][0], len(states)-1]:
+            for i, v in enumerate(visits):
+                result = lenses.shared_lens(model, states[idx, i], None, v)
+                target = lenses._top(head(norm(expected[v][idx])))
+                if result.shape != (10,) or not torch.equal(result, target) or result.max() >= lenses.VOCABULARY:
+                    raise ValueError("Token contract failed")
+                checks += 1
+        if get.call_count != 2:
+            raise ValueError("Expected one download per checkpoint")
+    result = dict(positions=len(states), visits=visits, changes={v:len(l) for v,l in changed.items()},
+                  checks=checks, fetches=get.call_count)
+    out = ROOT / "research/data/candidate-check.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(result, indent=2))
     print(result)
-    report("candidate-check",result)
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     main()

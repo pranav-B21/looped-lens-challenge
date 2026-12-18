@@ -1,19 +1,22 @@
-"""Shared rank-five correction at visit 46, plain logit lens at all other visits.
+"""Fixed rank-five corrections at visits 24 and 46, plain logit lens elsewhere.
 
-The edit is applied independently to every visit-46 state. Its ReLU offset
-comes from out-of-fold training background scores. No modality selection.
-Only static tensors and the fixed vocabulary filter are cached.
+Each visit applies its own projection to the supplied running state. Only
+static weights and the shared token filter persist between calls.
 """
 
 import torch
 
 REPOSITORY = "pranavbelligundu/inkling-looped-lens"
-CHECKPOINT = "photo-reader-v1-a9e6bddb07f6.safetensors"
-DIGEST = "a9e6bddb07f69f69edf25accb5e2529ca7709f4e48ba96ef310f166179b0e8d9"
-_weights = None
+CHECKPOINTS = {
+    24: ("photo-reader-24-492615f409ba.safetensors",
+         "492615f409bab500267982b6839decad1b40f1cc2543e15b7f6d76c99167e3e8"),
+    46: ("photo-reader-v1-a9e6bddb07f6.safetensors",
+         "a9e6bddb07f69f69edf25accb5e2529ca7709f4e48ba96ef310f166179b0e8d9"),
+}
+_weights = {}
 
 
-def fetch(repository, filename):
+def fetch(repository, filename, digest):
     """Read the public safetensors file once with bounded network retries."""
     import hashlib
     import time
@@ -30,28 +33,29 @@ def fetch(repository, filename):
             if attempt == 2:
                 raise
             time.sleep(2 ** attempt)
-    if hashlib.sha256(data).hexdigest() != DIGEST:
+    if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Unexpected checkpoint digest")
     return safetensors.torch.load(data)
 
 
-def _edit(h):
-    global _weights
-    if _weights is None:
-        _weights = fetch(REPOSITORY, CHECKPOINT)
-    if _weights["A"].device != h.device:
-        _weights = {name:t.to(h.device) for name,t in _weights.items()}
+def _edit(h, layer):
+    if layer not in _weights:
+        _weights[layer] = fetch(REPOSITORY, *CHECKPOINTS[layer])
+    weights = _weights[layer]
+    if weights["A"].device != h.device:
+        weights = {name: tensor.to(h.device) for name, tensor in weights.items()}
+        _weights[layer] = weights
     x = h.float()
     rms = (x.square().mean() + 1e-6).sqrt()
     u = x / rms / x.size(-1)**.5
-    evidence = u @ _weights["A"] + _weights["bias"]
-    delta = torch.relu(evidence - _weights["threshold"]) @ _weights["B"]
+    evidence = u @ weights["A"] + weights["bias"]
+    delta = torch.relu(evidence - weights["threshold"]) @ weights["B"]
     return (x + .25 * rms * delta).to(h.dtype)
 
 
 def shared_lens(model, h, block_states, layer):
-    if layer == 46:
-        h = _edit(h)
+    if layer in CHECKPOINTS:
+        h = _edit(h, layer)
     return logit_lens(model, h, block_states, layer)
 
 
