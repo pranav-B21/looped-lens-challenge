@@ -1,5 +1,68 @@
 # Phase 2 findings
 
+## 12-21 Training set for our own direct reader, and where the plain lens starts
+
+`research/reader_questions.py` (tables in `reader_tables.py`) writes 31,680 prompts read at 73,365 positions;
+`reader_collect.py` collected h at visits 12, 24, 27, 29, 36, 42-47 and the stored blocks (129 requests, 4.1 GB in
+`research/data/reader/`, not in git); `reader_check.py` found every position present and finite. No reader is trained yet.
+
+- Every prompt was checked against 2,761 WorkspaceBench and practice prompts (same text or eight words in a row); 54 dropped.
+- `split`: train, dev (one group in ten; for the older writers' facts only a new question, not a new entity), and
+  heldout: code, tracking, category, scene and order, never to be trained on.
+- **Batching is rounding noise.** Against a prompt run alone, states move by a median 2-9% depending on the visit, the
+  same for a pair of identical prompts as for a batch of 32. Another prompt is 79-106% away. Score final readers on single-prompt states.
+
+Plain lens, seven visits, strict plurality, exact matching:
+
+| Kind | Reply mark | Reply text | Last token of plain text |
+|---|---|---|---|
+| One-step fact | 0.48 | 0.81 | 0.76 |
+| Two-step fact | 0.88 | 0.46 | 0.29 |
+| Sum | 0.22 | 0.19 | 0.08 |
+| Number chain | 0.00 | 0.12 | |
+| Word problem | 0.00 | 0.12 | |
+| Keep one thing in mind | 0.06 | 0.02 | |
+| Language of a foreign text | 0.64 | 0.53 | 0.02 |
+| User: origin / job | 0.47 / 0.50 | 0.05 / 0.08 | |
+| Topic | 0.10 | 0.29 | 0.41 |
+| Held out: code | 0.10 | 0.30 | |
+| Held out: tracking | 0.10 | 0.02 | |
+| Held out: scene | 0.03 | 0.39 | |
+| Held out: order | 0.05 | 0.67 | |
+| Held out: category | 0.99 | 0.95 | 0.85 |
+
+- Category is already near its ceiling, so it can only show harm. The other four can show a gain.
+- The model opens its reply with the right number on 28% of chains and 49% of sums (a lower bound: many replies open
+  with "The" or "Let"). Some middle-value labels may name something the model never worked out. The files keep its five
+  likeliest next tokens, so a fit can be tried with and without those prompts.
+
+## 12-21 WorkspaceBench by question kind does not reproduce dataset C
+
+Branch `p2/kind-map`; scripts `research/kinds_*.py` and `research/exit_run.py`; data in `research/data/wsb/` (not in git).
+1,085 prompts of WorkspaceBench's Inkling edition at 2,953 read positions, strict plurality, exact matching. Kinds whose
+hidden answer has no one-token form are missing (typo, most long two-step). Measured only; nothing was fitted.
+
+| Reader | Board C | Mean of 45 kind/position rows |
+|---|---|---|
+| Our plain lens | 0.26 | 0.20 |
+| prismane16 v10 | 0.26 | 0.54 |
+| Dropout exit_v10, best guess at how it runs | 0.52 | 0.33 |
+
+- **No kind has C's pattern** (first two low, Dropout high). Best candidate: "about the user" at the reply mark, 0.85
+  against 0.56 and 0.60, n=48; p=0.004 before correction, 0.19 after correcting for the 45 rows alone. Plain is already 0.56 there.
+- **The Dropout reader is a rebuild, not their code.** Early edits (24-42) read better through the last layers, late
+  ones (43-47) decoded directly. Ending with or without the stored blocks gave the same shares (120 positions).
+  So the negative result is about this rebuild, this panel and exact matching.
+- **The plain lens is blind to whole kinds** that prismane16 reads at the text token opening the reply or in plain
+  text: sums 0.12 against 0.77, number chains 0.00 against 0.97, language of a foreign text 0.00-0.06 against 0.68-0.99,
+  keep several things in mind 0.05 against 0.67. Over all positions prismane16 wins 1,008 and loses 57.
+- **Unedited states run through the last layers** mostly give the reply's own next word (one-step fact 0.98) and
+  almost nothing hidden.
+- **C can move alone.** interpretune kept the same ten visits from 12-18 to 12-21 while C went 0.10 to 0.74 (B
+  0.87-0.92, D 0.88-0.95). C depends on trained weights, not visit choice. Its last public files are from 12-18, so
+  what gave 0.74 is not public. Its 12-18 22:24 card adds WorkspaceBench rows, among others, to the fit; the next
+  two entries scored C 0.43 and 0.48, from 0.36. Timing only, not proof.
+
 ## Round 3 on 2026-12-16 UTC
 
 A threshold estimated on held-out training backgrounds improved seven-visit votes
