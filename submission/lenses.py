@@ -1,19 +1,15 @@
-"""Fixed rank-five corrections at visits 24 and 46, plain logit lens elsewhere.
+"""Read the supplied state and blocks at 24, 36 and 46 independently.
 
-Each visit applies its own projection to the supplied running state. Only
-static weights and the shared token filter persist between calls.
+All remaining visits use the running state alone. The request cache holds
+only static weights and a fixed vocabulary filter.
 """
 
 import torch
 
 REPOSITORY = "pranavbelligundu/inkling-looped-lens"
-CHECKPOINTS = {
-    24: ("photo-reader-24-492615f409ba.safetensors",
-         "492615f409bab500267982b6839decad1b40f1cc2543e15b7f6d76c99167e3e8"),
-    46: ("photo-reader-v1-a9e6bddb07f6.safetensors",
-         "a9e6bddb07f69f69edf25accb5e2529ca7709f4e48ba96ef310f166179b0e8d9"),
-}
-_weights = {}
+CHECKPOINT = "block-reader-278412b01381.safetensors"
+DIGEST = "278412b0138147bf7b73d4fed641e0b5bf4d2335fd1a3c57c2365e4ea9bc8006"
+_weights = None
 
 
 def fetch(repository, filename, digest):
@@ -38,24 +34,25 @@ def fetch(repository, filename, digest):
     return safetensors.torch.load(data)
 
 
-def _edit(h, layer):
-    if layer not in _weights:
-        _weights[layer] = fetch(REPOSITORY, *CHECKPOINTS[layer])
-    weights = _weights[layer]
-    if weights["A"].device != h.device:
-        weights = {name: tensor.to(h.device) for name, tensor in weights.items()}
-        _weights[layer] = weights
-    x = h.float()
-    rms = (x.square().mean() + 1e-6).sqrt()
-    u = x / rms / x.size(-1)**.5
-    evidence = u @ weights["A"] + weights["bias"]
-    delta = torch.relu(evidence - weights["threshold"]) @ weights["B"]
-    return (x + .25 * rms * delta).to(h.dtype)
+def _edit(h, block_states, layer):
+    global _weights
+    if _weights is None:
+        _weights = fetch(REPOSITORY, CHECKPOINT, DIGEST)
+    prefix = str(layer) + "."
+    a, bias, cutoff, directions = (
+        _weights[key].to(h.device)
+        for key in (prefix + "A", prefix + "bias", prefix + "threshold", "B")
+    )
+    x = torch.cat([h.unsqueeze(0), block_states], dim=0).float()
+    rms = (x.square().mean(-1, keepdim=True) + 1e-6).sqrt()
+    features = (x / rms).flatten() / x.numel()**.5
+    evidence = torch.relu(features @ a + bias - cutoff)
+    return (x[0] + .25 * rms[0, 0] * (evidence @ directions)).to(h.dtype)
 
 
 def shared_lens(model, h, block_states, layer):
-    if layer in CHECKPOINTS:
-        h = _edit(h, layer)
+    if layer in (24, 36, 46):
+        h = _edit(h, block_states, layer)
     return logit_lens(model, h, block_states, layer)
 
 

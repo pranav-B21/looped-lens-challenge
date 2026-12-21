@@ -1,4 +1,5 @@
-"""Offline v2 equivalence check against the Round 5 reference at every visit."""
+"""Compare the real v3 entry against the Round 6 reference with a local file fetch."""
+import importlib.util
 import io
 import json
 from pathlib import Path
@@ -6,18 +7,20 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from safetensors.torch import load_file
 import torch
+from safetensors.torch import load_file
 
 ROOT = Path(__file__).resolve().parents[1]
-TREES = ROOT.parent
-sys.path.insert(0, str(ROOT / "submission"))
-import lenses
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT.parent / "r6-accuracy/research"))
+from r6_confirm import collect_panel, questions, select, VISITS, JOINT
+from r6_blocks import features, edit
+from r6_accuracy import DATA
 from runner.lens import load_entry
-sys.path.insert(0, str(TREES / "r5-validation/research"))
-from r5_eval import checkpoint, panel, project, VISITS
-from r4_audit import candidate
+
+# The research code imports the plain control under "lenses".
+spec = importlib.util.spec_from_file_location("candidate_v3", ROOT / "submission/lenses.py")
+entry = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(entry)
 
 
 @torch.inference_mode()
@@ -26,34 +29,30 @@ def main():
     function, visits = load_entry(ROOT / "submission/submission.yaml")
     if tuple(visits) != VISITS or function != "lenses.shared_lens":
         raise ValueError("Unexpected manifest")
-    paths = {24: TREES / "r4-refit/research/data/r4-five-24.safetensors",
-             46: TREES / "candidate-v1/research/data/photo-reader-v1.safetensors"}
-    blobs = {lenses.CHECKPOINTS[v][0]: path.read_bytes() for v, path in paths.items()}
-    params = checkpoint()
-    v1 = candidate()
-    _, _, _, states, _ = panel()
+    path = ROOT / "research/data" / entry.CHECKPOINT
+    params = load_file(str(path))
+    _, rows, _ = select()
+    states, _ = collect_panel(rows, questions())
     expected = {}
-    changed = {}
-    lenses._weights.clear()
-    def respond(url, timeout):
-        return io.BytesIO(blobs[url.rsplit("/", 1)[1]])
-    with patch("urllib.request.urlopen", side_effect=respond) as get:
-        with patch.object(lenses, "logit_lens", lambda model, h, blocks, v: h):
-            for i, v in enumerate(visits):
-                x = states[:, i]
-                if v == 24:
-                    y = torch.stack([project(h, params) for h in x])
-                elif v == 46:
-                    y = torch.stack([v1(h) for h in x])
+    changes = {}
+    entry._weights = None
+    with patch("urllib.request.urlopen", return_value=io.BytesIO(path.read_bytes())) as fetch:
+        with patch.object(entry, "logit_lens", lambda model, h, blocks, v: h):
+            for v in visits:
+                x = states[v]
+                h = x[:, 0]
+                if v in JOINT:
+                    fit = tuple(params[f"{v}.{k}"] for k in ("A", "bias", "threshold"))
+                    y = torch.stack([edit(a, b, fit, params["B"])
+                                     for a, b in zip(h, features(x, True), strict=True)])
                 else:
-                    y = x
-                actual = torch.stack([lenses.shared_lens(None, h.clone(), None, v) for h in x])
+                    y = h
+                actual = torch.stack([entry.shared_lens(None, a[0], a[1:], v) for a in x])
                 if not torch.equal(actual, y):
-                    raise ValueError(f"State mismatch at {v}")
+                    raise ValueError(f"Mismatch at visit {v}")
                 expected[v] = y
-                changed[v] = (y != x).any(1).nonzero().flatten().tolist()
-
-        weights = load_file(str(TREES.parent / "research/data/unembed.safetensors"))
+                changes[v] = (y != h).any(1).nonzero().flatten().tolist()
+        weights = load_file(str(DATA / "unembed.safetensors"))
         def norm(x):
             x = x.float()
             return (x * (x.square().mean() + 1e-6).rsqrt() * weights["norm"].float()).bfloat16()
@@ -61,20 +60,19 @@ def main():
             return (weights["unembed"] @ x.to(weights["unembed"].dtype)).float()
         model = SimpleNamespace(model=SimpleNamespace(language_model=SimpleNamespace(norm=norm)), lm_head=head)
         checks = 0
-        for idx in [changed[24][0], changed[46][0], len(states)-1]:
-            for i, v in enumerate(visits):
-                result = lenses.shared_lens(model, states[idx, i], None, v)
-                target = lenses._top(head(norm(expected[v][idx])))
-                if result.shape != (10,) or not torch.equal(result, target) or result.max() >= lenses.VOCABULARY:
+        for idx in [changes[v][0] for v in JOINT] + [len(states[24])-1]:
+            for v in visits:
+                x = states[v][idx]
+                ids = entry.shared_lens(model, x[0], x[1:], v)
+                target = entry._top(head(norm(expected[v][idx])))
+                if ids.shape != (10,) or not torch.equal(target, ids) or ids.max() >= entry.VOCABULARY:
                     raise ValueError("Token contract failed")
                 checks += 1
-        if get.call_count != 2:
-            raise ValueError("Expected one download per checkpoint")
-    result = dict(positions=len(states), visits=visits, changes={v:len(l) for v,l in changed.items()},
-                  checks=checks, fetches=get.call_count)
-    out = ROOT / "research/data/candidate-check.json"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(json.dumps(result, indent=2))
+        if fetch.call_count != 1:
+            raise ValueError("Checkpoint must load once per request")
+    result = dict(positions=len(states[24]), visits=visits, changes={v:len(l) for v,l in changes.items()},
+                  checks=checks, fetches=fetch.call_count)
+    (ROOT / "research/data/candidate-check.json").write_text(json.dumps(result, indent=2))
     print(result)
 
 

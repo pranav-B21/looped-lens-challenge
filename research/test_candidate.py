@@ -31,17 +31,20 @@ class CandidateTests(unittest.TestCase):
             lenses.shared_lens(None,h,blocks,45)
             plain.assert_called_once_with(None,h,blocks,45)
 
-    def test_two_visits_cache_independent_projections(self):
-        def make_params(direction):
-            return dict(A=torch.zeros(4, 1), bias=torch.ones(1), threshold=torch.tensor(0.),
-                        B=direction * torch.ones(1, 4))
+    def test_cache_independent_of_call_order_and_inputs(self):
+        params = {"B": torch.ones(1, 4)}
+        for visit, blocks in ((24, 2), (36, 2), (46, 4)):
+            params[f"{visit}.A"] = torch.ones((1+blocks)*4, 1)
+            params[f"{visit}.bias"] = torch.zeros(1)
+            params[f"{visit}.threshold"] = torch.zeros(1)
         h = torch.ones(4, dtype=torch.bfloat16)
-        with patch.object(lenses, "_weights", {}), \
-                patch.object(lenses, "fetch", side_effect=[make_params(1), make_params(-1)]) as get:
-            first = lenses._edit(h, 24)
-            second = lenses._edit(h, 46)
-            self.assertTrue((first > h).all() and (second < h).all())
-            self.assertTrue(torch.equal(first, lenses._edit(h, 24)))
-            self.assertTrue(torch.equal(second, lenses._edit(h, 46)))
-            self.assertEqual(get.call_count, 2)
+        blocks = h.repeat(2, 1)
+        with patch.object(lenses, "_weights", None), patch.object(lenses, "fetch", return_value=params) as get:
+            first = lenses._edit(h, blocks, 24)
+            self.assertTrue((first > h).all())
+            self.assertTrue(torch.equal(lenses._edit(h, -blocks, 24), h))
+            self.assertTrue((lenses._edit(h, blocks.repeat(2, 1), 46) > h).all())
+            self.assertTrue(torch.equal(first, lenses._edit(h, blocks, 36)))
+            self.assertTrue(torch.equal(first, lenses._edit(h, blocks, 24)))
+            self.assertEqual(get.call_count, 1)
             self.assertTrue(torch.equal(h, torch.ones_like(h)))

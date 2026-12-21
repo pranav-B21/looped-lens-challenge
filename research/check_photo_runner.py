@@ -14,23 +14,26 @@ from transformers import AutoProcessor
 
 from proxy.fit import checked_readouts
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT.parent / "r5-validation/research"))
-from r5_eval import checkpoint, panel, project
+from candidate_check import collect_panel, questions, select, entry, JOINT
 from r5_inputs import CHAT, DATA, MODEL, STORE, VISITS
 from r4_audit import decode, lenses
 from score import norm
 
 
 def prepare(folder):
-    params = checkpoint()
-    names, rows, _, states, _ = panel()
+    names, rows, _ = select()
+    states, _ = collect_panel(rows, questions())
+    entry._weights = load_file(str(ROOT / "research/data" / entry.CHECKPOINT))
     processor = AutoProcessor.from_pretrained(MODEL, local_files_only=True)
     tok = processor.tokenizer
     weights = load_file(str(DATA / "unembed.safetensors"))
     weights["head"] = weights.pop("unembed")[:lenses.VOCABULARY].float().T
-    x = states[:16*len(rows), 0]
-    y = torch.stack([project(h, params) for h in x])
-    magnitude = (y.float()-x.float()).norm(dim=1).view(-1, 16)
+    edited = {}
+    magnitude = torch.zeros(len(rows), 16)
+    for v in JOINT:
+        x = states[v][:16*len(rows)]
+        edited[v] = torch.stack([entry._edit(h[0], h[1:], v) for h in x])
+        magnitude += (edited[v].float()-x[:, 0].float()).norm(dim=1).view(-1, 16)
     cases, chosen = [], []
     for anchor in ("person", "dog", "couch", "pizza", "chair", "sparse"):
         i = max((j for j, row in enumerate(rows) if row["anchor"] == anchor),
@@ -49,7 +52,8 @@ def prepare(folder):
         cases.append(dict(id=f"sample-{i}", model_input=text, read_position=pos,
                           read_token=tok.decode([ids[pos]]), images=[filename]))
     (folder / "questions.jsonl").write_text("".join(json.dumps(c)+"\n" for c in cases))
-    predictions = [[tok.decode([t]) for t in line] for line in decode(y[chosen], weights).tolist()]
+    predictions = {v: [[tok.decode([t]) for t in line] for line in decode(y[chosen], weights).tolist()]
+                   for v, y in edited.items()}
     print("Prepared", len(cases), "photos,", int((magnitude.flatten()[chosen]>0).sum()), "nonzero edits")
     return cases, predictions, {norm(name) for name in names}
 
@@ -72,13 +76,14 @@ def main():
     actual = checked_readouts(cases, out / "readouts.jsonl")
     def vote(line):
         return next((norm(t) for t in line if norm(t) in labels), None)
-    agreements = 0
-    for case, expected in zip(cases, predicted, strict=True):
+    agreements = dict.fromkeys(JOINT, 0)
+    for i, case in enumerate(cases):
         lines = actual[case["id"]]
         if tuple(l["layer"] for l in lines) != VISITS or any(len(l["tokens"])!=10 for l in lines):
             raise ValueError("Incomplete output")
-        agreements += vote(lines[0]["tokens"]) == vote(expected)
-    print("Visit 24 object vote agreements", agreements, "of", len(cases), folder)
+        for v in JOINT:
+            agreements[v] += vote(lines[VISITS.index(v)]["tokens"]) == vote(predicted[v][i])
+    print("Object vote agreements by visit", agreements, "of", len(cases), folder)
 
 
 if __name__ == "__main__":
