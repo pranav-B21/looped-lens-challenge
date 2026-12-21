@@ -3,16 +3,17 @@
 At an image patch the first stored block is the patch's own embedding, about a quarter as large
 as at any text token, so the supplied state alone says which kind of position this is. There,
 one map per visit reads the running state and the stored blocks and names two colours, light or
-dark, and seven objects. The maps were fitted on 1,500 Visual Genome photos. Each call uses only
-the states it is given; the request cache holds only static weights and a fixed vocabulary filter.
+dark, and seven objects. The maps were fitted on 3,900 Visual Genome photos and 600 drawn charts,
+pages, patterns and shapes. Each call uses only the states it is given; the request cache holds
+only static weights and a fixed vocabulary filter.
 """
 
 import torch
 
 REPOSITORY = "pranavbelligundu/inkling-looped-lens"
-CHECKPOINT = "patch-reader-3b35c0b00ffa.safetensors"
-DIGEST = "3b35c0b00ffa5fd747ac0735b20459acd35e33c1dc35a3b23690a8b1d9e09fa8"
-PATCH_RMS = 0.5  # patches measure 0.06 to 0.25, text tokens 0.86 and up
+CHECKPOINT = "patch-reader-72434d7d3be2.safetensors"
+DIGEST = "72434d7d3be293a31fec10451bea868f57acaed17335a7a1681025a51a8cc83a"
+PATCH_RMS = 0.5  # patches measure 0.06 to 0.29, text tokens 0.86 and up
 _weights = None
 
 
