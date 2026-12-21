@@ -35,7 +35,11 @@ One fixed line for every photo patch gets .526 on "any object".
 
 **Checks.** The lens gives the same ten words as the fit on 2,932 of 2,940 lines (the rest are
 near-ties from half-precision rounding), fetches once, and the filter check passes. Patches measure
-at most .29 against the gate of .5. The official runner has not run yet: it needs the weights online.
+at most .29 against the gate of .5. Official runner: practice 6/10 (same as before), smoke 6/6, 100
+held-out photos all complete in 76 s with 91.3% of lines holding a true word by the old labels (95.1%
+for the first reader, which was trained on those labels). By the new labels a true colour or object is
+on .973 of test photo lines (.954 before), and both are on .742 (.608 before).
 
 Files: `research/wide.py`, `graphics.py`, `patch_labels.py`, `v2_final.py`, `v2_check.py`.
-Weights: `patch-reader-72434d7d3be2.safetensors`, local only. Not uploaded, not submitted.
+Weights: `patch-reader-72434d7d3be2.safetensors`, on Hugging Face since commit `a07df02a`.
+Submission is set for 19:41 Pacific on December 21, at the user's request.
