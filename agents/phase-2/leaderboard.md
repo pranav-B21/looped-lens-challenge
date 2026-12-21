@@ -10,6 +10,26 @@
   - `--team "<name>"` prints one team's history; `--team "Pranav B"` is ours.
 - **What the feed shows and doesn't:** it holds scores, run time, the union of visits read, and a `flagged` field. It never shows a lens, its positions or its code, so read the patterns as hints. Every idea taken from here still has to pass `LENS_RULES.md`.
 
+## Snapshot on 2026-12-21 at 19:47 UTC
+
+972 scored rows, 79 ranked teams, none flagged. Pranav B is **72nd at 0.4000**, unflagged;
+we have not submitted since 12-16, so the drop from 62nd is other teams climbing.
+The median team best is 0.5455. 10th is 0.638, 30th 0.582, 50th 0.515, 60th 0.448.
+interpretune took first today at 0.706, with C 0.74, the highest C on the board.
+
+| Entry | A | B | C | D | E | Overall |
+|---|---:|---:|---:|---:|---:|---:|
+| Photo v1 (us) | .30 | .76 | .26 | .66 | .02 | .4000 |
+| Median team best | .8175 | .84 | .31 | .76 | .02 | .5455 |
+| Leader (interpretune) | .96 | .89 | .74 | .94 | .00 | .706 |
+
+- **We trail the median on every dataset but E.** A is the gap, 0.52 below the median.
+  B, C and D are each 0.05–0.10 below it.
+- **Visits:** all of the top 15 read 43–47, 13 of 15 read 42, and 12 of 15 read 24.
+  Across all 972 entries, the mean-score difference with and without a visit is largest
+  for 44 (+15.0 points), 45 (+9.2), 43 (+9.0), 42 (+8.2), 47 (+7.1) and 29 (+5.9). We read 24, 36 and 43–47,
+  not 42 or 29. These differences are confounded by lens and are hints only.
+
 ## Snapshot on 2026-12-18 at 20:12 UTC
 
 The [public feed](https://ndif-looped-lens-challenge.hf.space/api/leaderboard)
