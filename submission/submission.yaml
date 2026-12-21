@@ -1,2 +1,2 @@
-lens: lenses.shared_lens
+lens: lenses.patch_lens
 layers: [24, 36, 43, 44, 45, 46, 47]

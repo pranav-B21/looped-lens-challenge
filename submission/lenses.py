@@ -1,14 +1,18 @@
-"""Read the supplied state and blocks at 24, 36 and 46 independently.
+"""Read an image patch with a fitted linear map, and everything else with the plain logit lens.
 
-All remaining visits use the running state alone. The request cache holds
-only static weights and a fixed vocabulary filter.
+At an image patch the first stored block is the patch's own embedding, about a quarter as large
+as at any text token, so the supplied state alone says which kind of position this is. There,
+one map per visit reads the running state and the stored blocks and names two colours, light or
+dark, and seven objects. The maps were fitted on 1,500 Visual Genome photos. Each call uses only
+the states it is given; the request cache holds only static weights and a fixed vocabulary filter.
 """
 
 import torch
 
 REPOSITORY = "pranavbelligundu/inkling-looped-lens"
-CHECKPOINT = "block-reader-278412b01381.safetensors"
-DIGEST = "278412b0138147bf7b73d4fed641e0b5bf4d2335fd1a3c57c2365e4ea9bc8006"
+CHECKPOINT = "patch-reader-3b35c0b00ffa.safetensors"
+DIGEST = "3b35c0b00ffa5fd747ac0735b20459acd35e33c1dc35a3b23690a8b1d9e09fa8"
+PATCH_RMS = 0.5  # patches measure 0.06 to 0.25, text tokens 0.86 and up
 _weights = None
 
 
@@ -20,13 +24,13 @@ def fetch(repository, filename, digest):
     import safetensors.torch
 
     url = f"https://huggingface.co/{repository}/resolve/main/{filename}"
-    for attempt in range(3):
+    for attempt in range(5):
         try:
-            with urllib.request.urlopen(url, timeout=20) as response:
+            with urllib.request.urlopen(url, timeout=60) as response:
                 data = response.read()
             break
         except OSError:
-            if attempt == 2:
+            if attempt == 4:
                 raise
             time.sleep(2 ** attempt)
     if hashlib.sha256(data).hexdigest() != digest:
@@ -34,26 +38,24 @@ def fetch(repository, filename, digest):
     return safetensors.torch.load(data)
 
 
-def _edit(h, block_states, layer):
+def patch_lens(model, h, block_states, layer):
+    if len(block_states) and block_states[0].float().square().mean().sqrt() < PATCH_RMS:
+        return _read_patch(h, block_states, layer)
+    return logit_lens(model, h, block_states, layer)
+
+
+def _read_patch(h, block_states, layer):
     global _weights
     if _weights is None:
         _weights = fetch(REPOSITORY, CHECKPOINT, DIGEST)
-    prefix = str(layer) + "."
-    a, bias, cutoff, directions = (
-        _weights[key].to(h.device)
-        for key in (prefix + "A", prefix + "bias", prefix + "threshold", "B")
-    )
-    x = torch.cat([h.unsqueeze(0), block_states], dim=0).float()
-    rms = (x.square().mean(-1, keepdim=True) + 1e-6).sqrt()
-    features = (x / rms).flatten() / x.numel()**.5
-    evidence = torch.relu(features @ a + bias - cutoff)
-    return (x[0] + .25 * rms[0, 0] * (evidence @ directions)).to(h.dtype)
-
-
-def shared_lens(model, h, block_states, layer):
-    if layer in (24, 36, 46):
-        h = _edit(h, block_states, layer)
-    return logit_lens(model, h, block_states, layer)
+    a, b, bias = (_weights[f"{layer}.{key}"].to(h.device).float() for key in ("A", "B", "bias"))
+    x = torch.cat([h.unsqueeze(0), block_states]).float()
+    x = (x / (x.square().mean(-1, keepdim=True) + 1e-6).sqrt()).flatten() / x.numel() ** 0.5
+    scores = x @ a @ b + bias
+    colours, tone, objects = scores[:11], scores[11], scores[12:]
+    # The map's tone output is positive for a light patch. ids: 11 colours, light, dark, objects.
+    rows = [*colours.topk(2).indices.tolist(), 11 if tone > 0 else 12, *(objects.topk(7).indices + 13).tolist()]
+    return _weights["ids"][rows]
 
 
 VOCABULARY = 200_058  # rows of lm_head past this are padding with no text
