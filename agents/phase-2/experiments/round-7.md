@@ -1,6 +1,6 @@
 # Round 7 | A reader for image patches
 
-December 21, 2026. Branch `p2/patch-reader`. Local only: no checkpoint published, nothing submitted.
+December 21, 2026. Branch `p2/patch-reader`. Checkpoint published December 21 with the user's approval. Not submitted.
 Why: Dataset A looks like the image set, scored line by line ([evidence](../logs/log-2026-12-21-line-scoring.md)).
 
 ## Data
@@ -50,7 +50,13 @@ have not approved it. Photos only: charts, printed text and textures are unteste
 `research/vg_data.py`, `vg_collect.py`, `vg_fit.py`, `vg_final.py`, `vg_plain.py`, `patch_check.py`,
 `gate_check.py` (NDIF). Checkpoint `patch-reader-3b35c0b00ffa.safetensors`, 37.8 MB, in `research/data/`.
 
+## Official runner, after publication
+
+- Signed-out download matches the digest. Hugging Face commit `f1d15cbc`, with photo credits.
+- Practice 6/10, same as the plain entry. Six custom inputs complete (plain, chat, inside and after an image).
+- 100 held-out photos, one patch each: 95.1% of 700 lines hold a true object or colour, 94-97% by
+  visit, 69 seconds (`research/photo_runner.py`).
+
 ## Next
 
-1. Approval to publish the checkpoint, then practice, smoke and photo runs on the official runner.
-2. Separate approval to submit.
+Separate approval to submit. Compare each dataset with photo v1 (A .30, B .76, C .26, D .66, E .02).
