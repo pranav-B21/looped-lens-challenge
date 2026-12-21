@@ -47,7 +47,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{stamp}.json").write_text(json.dumps(data, indent=1))
 
-    best = sorted((r for r in rows if r.get("best")), key=lambda r: -r["metrics"]["pass_rate"])
+    # The unranked organizer reference also has best=True.
+    best = sorted((r for r in rows if r.get("best") and not r.get("baseline")),
+                  key=lambda r: -r["metrics"]["pass_rate"])
     print(f"snapshot {stamp}: {len(rows)} scored entries, {len(best)} teams\n")
     print(f"{'#':>3} {'team':<22} {'score':>6}  " + " ".join(f"{k:>5}" for k in DATASETS) + f" {'secs':>5}  visits")
     for n, r in enumerate(best[: args.top], 1):
@@ -55,7 +57,8 @@ def main():
         visits = visits_of(r)
         tag = "  (starter's visits)" if visits == STARTER else ""
         tag += "  FLAGGED" if r.get("flagged") else ""
-        print(f"{n:>3} {r['team'][:22]:<22} {r['metrics']['pass_rate']:.3f}  " + " ".join(f"{parts.get(k) or 0:5.2f}" for k in DATASETS) + f" {r.get('seconds') or 0:>5.0f}  {visits}{tag}")
+        rank = r.get("rank") or n
+        print(f"{rank:>3} {r['team'][:22]:<22} {r['metrics']['pass_rate']:.3f}  " + " ".join(f"{parts.get(k) or 0:5.2f}" for k in DATASETS) + f" {r.get('seconds') or 0:>5.0f}  {visits}{tag}")
 
     starters = [r["metrics"]["pass_rate"] for r in rows if visits_of(r) == STARTER]
     if starters:
@@ -73,7 +76,7 @@ def main():
     for i in range(0, len(cells), 8):
         print("  " + "   ".join(f"{c:<12}" for c in cells[i : i + 8]))
 
-    teams = [r["team"] for r in best if not r.get("baseline")][: args.history] + args.team
+    teams = [r["team"] for r in best[: args.history]] + args.team
     for team in teams:
         history = sorted((r for r in rows if r["team"] == team), key=lambda r: r["submitted_at"])
         print(f"\n{team}: {len(history)} scored submissions")

@@ -4,6 +4,11 @@ Start with [status](status.md) and [plan](plan.md).
 
 ## Experiments
 
+- [Round 5 independent validation](experiments/round-5.md)
+- [Round 5 run log](logs/log-2026-12-18-round-5.md)
+
+- [Round 4 individual readouts and visit-specific fits](experiments/round-4.md)
+- [Round 4 run log](logs/log-2026-12-18-round-4.md)
 - [Round 3 candidate and text transfer](experiments/round-3.md)
 - [Round 3 run log](logs/log-2026-12-16-round-3.md)
 

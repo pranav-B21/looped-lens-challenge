@@ -1,5 +1,11 @@
 # Phase 2 technical notes
 
+## Status on December 18
+
+The public best is photo v1 at 0.4000. [Candidate v2](experiments/round-5.md)
+keeps its visit-46 correction and adds one at visit 24. Its two fixed parameter
+sets are cached independently. The new checkpoint is local pending publication. See [replay requirements](experiments/evaluation.md).
+
 ## Current control
 
 `b668c03` uses `lenses.logit_lens` on h at visits 24, 36 and 43–47.

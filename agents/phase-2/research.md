@@ -1,5 +1,20 @@
 # Reading Inkling in Phase 2
 
+## Why test an earlier visit?
+
+Our best entry makes one adjustment late in the model. It helped the model's
+state reveal people, dogs and pizza. Applying that same adjustment earlier
+helped very little. Teaching a second reader on the earlier states worked
+better. On the same photos we went from 261 to 320 correct patches out of 585,
+with one extra false alarm on background.
+
+People account for much of that gain. When we look only at patches without
+any marked person, we gained 11 correct votes out of 315. On 30 new photos we then gained 14 correct patches,
+ten of them for people. None of 608 text questions changed from a pass to a
+failure or vice versa. We still need to see how the reader performs on the
+hidden questions.
+The last improvement on our own photos barely moved the public score.
+
 ## How can a lens miss information the model has?
 
 Think of the model’s usual output layer as a translator trained to predict the next word.
@@ -12,8 +27,7 @@ When both readers could choose from eight colours, the usual translator recovere
 eight images with new shades and textures, the map got 71 of 72. Giving each patch the
 label of its neighbour made every prediction wrong. The location matters.
 
-That tells us colour can be read from this representation. We still have to test objects,
-real photographs and broader vocabularies. We also do not know how the model uses the
+That tells us colour can be read from this representation. The colour reader later struggled on photographs. We still do not know how the model uses the
 colour signal when it reasons about an image.
 
 ## Why does better recall sometimes lower a score?

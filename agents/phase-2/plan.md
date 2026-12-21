@@ -15,16 +15,19 @@ passes the [evaluation checks](experiments/evaluation.md).
 | 5. Integrate | Scored 0.4000 | [Official result](experiments/round-3.md) for `p2/candidate-v1`. Rank unchanged. |
 | 6. Read text intermediates | Three rounds tested | Fixed-budget domain holdouts still favor the plain reader overall. |
 | 7. Study loop structure | Photo sweep complete | Retain seven visits. Only visit 46 changes. |
-| 8. Report results | Updated | [Round 3 report](experiments/round-3.md) includes independent confirmation and limitations. |
+| 8. Report results | Updated | [Round 3](experiments/round-3.md) includes the first official photo score. |
+| 9. Compare individual readouts | Done offline | [Round 4](experiments/round-4.md) tested 49 reachable names and seven visits. |
+| 10. Validate the visit-24 edit | Passed locally | [Round 5](experiments/round-5.md) tested 30 new photos and 608 labeled prompts. |
+| 11. Integrate v2 | Local checks passed | Two frozen corrections, unchanged seven visits. |
 
 ## Next steps
 
-1. Check how often the edit improves a single readout across a broader range of
-   labels and visits. The offline plurality gain did not carry over to Dataset A.
-2. Get explicit approval before each further leaderboard submission. The main checkout
-   still holds the simple 0.399 control.
+1. Get approval before publishing the new checkpoint. Verify the anonymous download.
+2. Run [practice and custom checks](logs/log-2026-12-18-round-5.md) on candidate v2.
+3. Get separate explicit approval before each leaderboard submission.
+   Keep the simple control in the main checkout.
 
-The shared reader applies the same fixed transformation to every visit-46 input.
+The shared reader uses one fixed transformation at 24 and another at 46.
 The question below only applies to a separate routing design.
 
 ## Unsent question for the organizers

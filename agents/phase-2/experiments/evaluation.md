@@ -39,6 +39,18 @@ Adding `--collect` requests missing states on NDIF. From visual-transfer,
 `.venv/bin/python research/visual_transfer.py --collect` requests eight images
 if its cache is missing. Neither collection is needed for the current replay.
 
+## Round 4 prerequisites
+
+Both experiments read from `.worktrees/r4-control/research/data/`. Link
+`phase2`, `unembed.safetensors`, `acts-p2`, `states`, `dev` and `proxy` there from
+the main cache. Include all 114 photos, COCO128-seg, validation annotations and
+the 80 generic text shards. Keep the v1 checkpoint and source in the candidate-v1
+tree as described in the [Round 3 log](../logs/log-2026-12-16-round-3.md).
+If `r4-base.pt` is absent or inputs change, first run
+`.venv/bin/python research/r4_control.py` in the r4-control tree. The refit
+imports the shared evaluator from that tree and writes its own results.
+See [replay and tests](../logs/log-2026-12-18-round-4.md).
+
 ## Before changing the entry
 
 Compare one change against the frozen control on disjoint images or question

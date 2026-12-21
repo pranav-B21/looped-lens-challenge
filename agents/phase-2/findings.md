@@ -1,5 +1,20 @@
 # Phase 2 findings
 
+## Round 5 on 2026-12-18 UTC
+
+The [independent comparison](experiments/round-5.md) confirmed 14 additional
+correct patch votes, ten for people. Seven of 30 photos improved and none
+declined. The 34 background errors and all 608 text outcomes were unchanged.
+V2 passed the local criteria. Leaderboard transfer remains unknown.
+
+## Round 4 on 2026-12-18 UTC
+
+The frozen visit-46 edit gained 71 correct single lines, all for person, dog or
+pizza. Reusing it at all visits added seven correct pluralities over submitted
+v1. A separate five-label fit at 24 added 59, including 11 on patches with no
+person area. It added one background error. These are reused photos. See the
+[full comparison and missing text check](experiments/round-4.md).
+
 ## Tuned lens: a measured dead end (2026-12-15)
 
 A per-visit correction trained on generic text, with no labels, reads intermediates worse than

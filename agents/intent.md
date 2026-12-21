@@ -2,7 +2,7 @@
 
 Written 2026-12-15 from every message the user typed on this project (99 messages, Nov 23 to
 Dec 15, newest weighted most), the notes in `agents/`, the code and the public leaderboard.
-Updated 2026-12-16 with the results since. Read this first. When a plan, note or rule disagrees
+Updated 2026-12-18 with the latest results. Read this first. When a plan, note or rule disagrees
 with it, this file wins until the user changes it.
 
 ## 1. The north star
@@ -46,16 +46,18 @@ there, not the goal.
 - "Log everything, a branch per idea": the intent is to pick up where we left off. It grew to 22
   branches and 9 worktrees and blocked a branch switch on Dec 13. Keep fewer, current notes.
 
-## 2. Where we stand (2026-12-16)
+## 2. Where we stand (2026-12-18)
 
 | Entry | A | B | C | D | E | Overall |
 |---|---|---|---|---|---|---|
 | v8 hybrid, visits 44, 45, 46 (`idea/phase2` @ `bd7a5e6`) | 0.37 | 0.70 | 0.23 | 0.58 | 0.02 | 0.379 |
-| **Simple entry**, visits 24, 36, 43–47 (`idea/simple` @ `b668c03`) | 0.30 | 0.76 | 0.25 | 0.66 | 0.02 | **0.399** |
+| Simple control, visits 24, 36, 43–47 (`idea/simple` @ `b668c03`) | 0.30 | 0.76 | 0.25 | 0.66 | 0.02 | 0.3986 |
+| **Photo v1**, same visits, edit at 46 (`p2/candidate-v1` @ `cd25963`) | 0.30 | 0.76 | 0.26 | 0.66 | 0.02 | **0.4000** |
 | Organizers' reference: plain logit lens, 10 visits, no filter | 0.21 | 0.78 | 0.25 | 0.67 | 0.02 | 0.387 |
 | Leader (Ruikai Peng), 10 visits | 0.95 | 0.90 | 0.64 | 0.93 | 0.02 | 0.688 |
 
-- **Our best is 0.399, rank 60 of 69 teams** (snapshot 2026-12-16 02:16 UTC). The simple entry
+- **Our best is 0.4000, rank 62 of 70 teams** ([snapshot](phase-2/leaderboard.md), 2026-12-18 20:12 UTC).
+  Photo v1 gained 0.0014 over the control and did not improve A. The simple entry
   is the plain logit lens with a fixed junk filter: no trained weights, no download.
 - **The Dec 13 failure** (`20261213T012359-26ab0eed`, Dataset A exited with code 1) did not
   recur once the hybrid's download retried. The download was the likely cause; the hidden log
@@ -129,7 +131,7 @@ there, not the goal.
 
 | # | Option | Outcome |
 |---|---|---|
-| 1 | **Simple entry:** plain logit lens, fixed junk filter, no weights | Submitted 12-15: **0.399**, our best. The control every change is measured against. |
+| 1 | **Simple entry:** plain logit lens, fixed junk filter, no weights | Scored **0.399** on December 15. Use it as the control. |
 | 2 | **Fix the hybrid** (retry the download) and submit | Submitted 12-15: 0.379. Ran cleanly. |
 | 3 | **Use the model's own parts, untrained** | The model's own block mix (`final_input`) scored worse: 0.481 against 0.504 at 44–46. Dropped. Running the last six layers on the single token is untested. |
 | 4 | **Tuned lens:** one correction per visit, trained to match the model's final prediction on ordinary text | **Measured dead end (12-15).** Held-out 0.396–0.558 against 0.587 for the plain lens. It learns the next token, which at the read position isn't the intermediate. See `phase-2/findings.md`. |
@@ -180,7 +182,11 @@ Deleting branches, worktrees, notes or scripts waits for the user's go-ahead.
 **Work in parallel.** Give each idea its own Git branch and worktree. Use the same baseline and
 frozen inputs for comparable results, with separate outputs per worktree.
 
-**Current direction.** Keep the simple 0.399 entry as the control. Investigate visual
-information first, then intermediate reasoning. Check loop and block structure in both. See the
+**Current direction.** Keep the simple 0.399 entry as the control. [Round 5](phase-2/experiments/round-5.md)
+confirmed the visit-24 correction on new photos without changing the 608 text
+outcomes. Most gains were on people. Candidate v2 awaits checkpoint publication
+approval and official validation. Continue
+with intermediate reasoning after the visual check. Study loop and block
+structure in both. See the
 [active plan](phase-2/plan.md), [status](phase-2/status.md) and the
 [earlier assessment](phase-2/logs/2026-12-15-intent.md).

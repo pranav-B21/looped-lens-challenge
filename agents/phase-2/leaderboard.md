@@ -10,6 +10,21 @@
   - `--team "<name>"` prints one team's history; `--team "Pranav B"` is ours.
 - **What the feed shows and doesn't:** it holds scores, run time, the union of visits read, and a `flagged` field. It never shows a lens, its positions or its code, so read the patterns as hints. Every idea taken from here still has to pass `LENS_RULES.md`.
 
+## Snapshot on 2026-12-18 at 20:12 UTC
+
+The [public feed](https://ndif-looped-lens-challenge.hf.space/api/leaderboard)
+returned 716 scored rows and 70 ranked teams. The starter also carries a best
+marker but has no rank. Earlier summaries included it in the team count.
+Pranav B was **62nd at 0.4000**, unflagged. The median team best was 0.54175.
+Dataset A had the largest difference from the median, 0.3000 against 0.79135.
+No dataset identity follows from these numbers.
+
+| Entry | A | B | C | D | E | Overall |
+|---|---:|---:|---:|---:|---:|---:|
+| Photo v1 | .3000 | .76 | .26 | .66 | .02 | .4000 |
+| Simple | .3029 | .76 | .25 | .66 | .02 | .3986 |
+| Leader | .95 | .90 | .64 | .93 | .02 | .6876 |
+
 ## Snapshot on 2026-12-15 at 23:00 UTC
 
 The [earlier research](methods.md) recorded 69 ranked teams. Our simple entry was 60th.

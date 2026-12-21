@@ -11,7 +11,22 @@ result once it is scored.**
 |---|---|---|---|---|---|
 | P2 v8 hybrid | `idea/phase2` @ `2320cc6` | 44, 45, 46 | 8/10 | Unscored | Dataset A exited with code 1 |
 | P2 v8 hybrid, retry | `idea/phase2` @ `bd7a5e6` | 44, 45, 46 | 8/10 | 0.37 / 0.70 / 0.23 / 0.58 / 0.02 = **0.379** | First Phase 2 score; rank 62 of 66 on 12-15 |
-| P2 simple | `idea/simple` @ `b668c03` | 24, 36, 43–47 | 6/10 | 0.30 / 0.76 / 0.25 / 0.66 / 0.02 = **0.399** | Plain logit lens + fixed filter, no weights. Phase 2 best |
+| P2 simple | `idea/simple` @ `b668c03` | 24, 36, 43–47 | 6/10 | 0.30 / 0.76 / 0.25 / 0.66 / 0.02 = **0.399** | Plain logit lens + fixed filter, no weights. Control |
+| P2 photo v1 | `p2/candidate-v1` @ `cd25963` | 24, 36, 43–47 | 6/10 | .30 / .76 / .26 / .66 / .02 = **0.4000** | Best public score |
+| P2 photo v2 | `p2/candidate-v2` @ `634636f` | 24, 36, 43–47 | Pending | Unsubmitted | Local comparison passed |
+
+### P2 photo v2, December 18
+
+Retain the v1 edit at 46 and add a separately fitted five-label correction at
+24. [Independent validation](experiments/round-5.md) gained 14 correct photo
+patches without changing any text outcomes. Official runner checks are pending.
+
+### P2 photo v1, December 16
+
+A five-label correction at visit 46 left the other six visits unchanged.
+[Official results](experiments/round-3.md) show a 0.0014 gain over the simple
+control. Only C rose. [Round 4](experiments/round-4.md) tests how often the
+reader recovered objects on individual lines.
 
 ### P2 simple, December 15
 

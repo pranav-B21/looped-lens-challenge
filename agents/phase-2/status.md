@@ -1,17 +1,18 @@
 # Phase 2 status
 
-Updated 2026-12-16 UTC. **0.4000, rank 60 of 69** on the Phase 2 board. The
-first photo reader scored 0.0014 above the simple lens at `b668c03`. Dataset A
-fell from 0.3029 to 0.3000. [Full comparison](experiments/round-3.md).
+Updated 2026-12-18 UTC. **0.4000, rank 62 of 70 teams** on the
+[public board](leaderboard.md). The [first photo reader](experiments/round-3.md)
+scored 0.0014 above the simple control, with no gain on Dataset A. The roadmap
+checkout still holds that simple control.
 
-**Stage 5 — scored.** The [third round](experiments/round-3.md)
-candidate at `.worktrees/candidate-v1` loaded the published checkpoint on NDIF.
-It matched all ten baseline practice outcomes, completed six custom inputs and
-reproduced the expected visit-46 object votes on 18 selected photo patches.
-The roadmap checkout retains the original baseline. The submission ID is
-`20261216T045353-3a1e9746`.
+**Round 5 validated locally.** Candidate v2 keeps v1 at 46 and adds one
+correction at visit 24. On 30 independent photos it improved 103/212 to
+117/212 with background errors unchanged. All 608 text outcomes matched v1.
+The new checkpoint needs publication approval before official runner tests.
+No new submission.
 
-See [findings](findings.md), [the plan](plan.md) and the [latest run log](logs/log-2026-12-16-round-3.md).
+See the [comparison](experiments/round-5.md), [plan](plan.md) and
+[run log](logs/log-2026-12-18-round-5.md).
 
 ## Working copies
 
@@ -44,13 +45,17 @@ Inputs are shared by symlink. Each tree writes its own logs and metrics under `r
 | crossfit-shrink | p2/crossfit-shrink | b072c0d | crossfit_reader.py | crossfit.json |
 | confirm-reader | p2/confirm-reader | cf88cf3 | confirm_reader.py | confirmation.json |
 | candidate-v1 | p2/candidate-v1 | cd25963 | candidate_check.py | candidate-check.json |
+| r4-control | p2/r4-control | 140cb40 | r4_audit.py | r4-audit.json |
+| r4-refit | p2/r4-refit | 80d5f8f | r4_refit.py | r4-five.json and r4-wide.json |
+| r5-validation | p2/r5-validation | ec13920 | r5_eval.py | r5-result.json |
+| candidate-v2 | p2/candidate-v2 | 634636f | candidate_check.py | candidate-check.json |
 
-From the roadmap checkout, replay all 23 or a subset. Two workers keep memory use
+From the roadmap checkout, replay all 27 or a subset. Two workers keep memory use
 down when different processes load the vocabulary projection.
 
 ```sh
 .venv/bin/python research/run_phase2.py --jobs 2
-.venv/bin/python research/run_phase2.py crossfit-shrink confirm-reader candidate-v1
+.venv/bin/python research/run_phase2.py r5-validation candidate-v2
 ```
 
 The runner checks the branch in each tree. It has no collection or submission mode.
