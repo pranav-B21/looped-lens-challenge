@@ -12,6 +12,13 @@ result once it is scored.**
 | P2 v8 hybrid | `idea/phase2` @ `2320cc6` | 44, 45, 46 | 8/10 | Unscored | Dataset A exited with code 1 |
 | P2 v8 hybrid, retry | `idea/phase2` @ `bd7a5e6` | 44, 45, 46 | 8/10 | 0.37 / 0.70 / 0.23 / 0.58 / 0.02 = **0.379** | First Phase 2 score; rank 62 of 66 on 12-15 |
 | P2 simple | `idea/simple` @ `b668c03` | 24, 36, 43–47 | 6/10 | 0.30 / 0.76 / 0.25 / 0.66 / 0.02 = **0.399** | Plain logit lens + fixed filter, no weights. Phase 2 best |
+| P2 patch reader | `p2/patch-reader` | 24, 36, 43–47 | 6/10 | Unsubmitted | Official runner checks passed |
+
+### P2 patch reader, December 21
+
+At an image patch one linear map per visit names two colours, a tone and seven objects from the
+running state and stored blocks. All other positions use the plain lens of the 0.399 entry.
+See [Round 7](experiments/round-7.md).
 
 ### P2 simple, December 15
 
