@@ -1,6 +1,7 @@
 # Research notebook
 
 Start with [intent](intent.md) and the [current status](phase-2/status.md).
+[Branches and worktrees](branches.md) says what each one is for.
 The [Phase 2 notebook](phase-2/README.md) contains the active experiments.
 The [Phase 1 archive](phase-1/README.md) keeps earlier results under the rules that applied then.
 Only `submission/` goes to the competition.

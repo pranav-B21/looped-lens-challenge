@@ -32,11 +32,20 @@ SCRIPTS = {
     "crossfit-shrink": "crossfit_reader.py",
     "confirm-reader": "confirm_reader.py",
     "candidate-v1": "candidate_check.py",
+    "r4-control": "r4_audit.py",
+    "r4-refit": "r4_refit.py",
+    "r5-validation": "r5_eval.py",
+    "candidate-v2": "candidate_check.py",
+    "r6-accuracy": "r6_replay.py",
+    "r6-diversity": "r6_diversity.py",
+    "candidate-v3": "candidate_check.py",
 }
 
 
 def check_tree(name):
     path = ROOT / ".worktrees" / name
+    if not path.exists():
+        raise ValueError(f"{name} is archived. Run research/restore_worktree.py p2/{name} first")
     if not (path / ".git").is_file() or not (path / "research" / SCRIPTS[name]).is_file():
         raise ValueError(f"Missing {path} or experiment script")
     branch = subprocess.check_output(["git", "branch", "--show-current"], cwd=path, text=True).strip()
@@ -60,9 +69,9 @@ def run(name, path, stamp):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=2, help="concurrent local processes")
-    parser.add_argument("ideas", nargs="*", help="defaults to all of " + ", ".join(SCRIPTS))
+    parser.add_argument("ideas", nargs="*", help="defaults to those with a worktree, from " + ", ".join(SCRIPTS))
     args = parser.parse_args()
-    names = args.ideas or list(SCRIPTS)
+    names = args.ideas or [n for n in SCRIPTS if (ROOT / ".worktrees" / n).exists()]
     if args.jobs < 1 or len(set(names)) != len(names) or set(names) - SCRIPTS.keys():
         parser.error("use a positive worker count and distinct known ideas")
     try:

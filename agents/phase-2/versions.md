@@ -14,6 +14,13 @@ result once it is scored.**
 | P2 simple | `idea/simple` @ `b668c03` | 24, 36, 43–47 | 6/10 | 0.30 / 0.76 / 0.25 / 0.66 / 0.02 = **0.399** | Plain logit lens + fixed filter, no weights. Control |
 | P2 photo v1 | `p2/candidate-v1` @ `cd25963` | 24, 36, 43–47 | 6/10 | .30 / .76 / .26 / .66 / .02 = **0.4000** | Best public score |
 | P2 photo v2 | `p2/candidate-v2` @ `634636f` | 24, 36, 43–47 | Pending | Unsubmitted | Local comparison passed |
+| P2 block v3 | `p2/candidate-v3` @ `38a8dda` | 24, 36, 43–47 | Pending | Unsubmitted | Matched local checks passed |
+
+### P2 block v3, December 21
+
+At visits 24, 36 and 46 the lens uses both the running state and the blocks
+supplied at the same position. One local checkpoint contains all three fits.
+See the [Round 6 results](experiments/round-6.md).
 
 ### P2 photo v2, December 18
 

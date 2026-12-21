@@ -149,10 +149,11 @@ the hidden questions without overfitting our own.
 | Lens code, excluding the filter table | about 105 lines, 6 functions, 1 download | about 25 lines, 3 functions, no download | Done in `b668c03` |
 | Notes in `agents/` | 18 files, 2,745 lines, Phase 1 and 2 mixed | a short Phase 2 set: status, plan, findings, versions, the user's guide, leaderboard | Split into `phase-1/` and `phase-2/` |
 | Research scripts | 31 | about 6 for Phase 2, the rest in git history under a tag | Not done |
-| Branches and worktrees | 22 and 9 | one per live idea, removed when the idea is closed | Grew again for the parallel experiments |
+| Branches and worktrees | 22 and 9 | one per live idea, removed when the idea is closed | Done 12-21: 58 and 44 cut to 11 and 9. See [branches](branches.md) |
 | Rules | `CLAUDE.md`, `AGENTS.md`, `LENS_RULES.md` and 8 memory files that overlap | `LENS_RULES.md` as the one source, a short `CLAUDE.md` | Partly done |
 
-Deleting branches, worktrees, notes or scripts waits for the user's go-ahead.
+Deleting branches, worktrees, notes or scripts waits for the user's go-ahead. The user gave it
+for the branches and worktrees archived on 12-21.
 
 ## 7. Checks behind these claims
 
@@ -169,7 +170,7 @@ Deleting branches, worktrees, notes or scripts waits for the user's go-ahead.
 
 ## 8. Open questions for the user
 
-1. Delete the old Phase 1 branches and worktrees, after committing any uncommitted edits and
+1. *Done 12-21, one `archive/` tag per branch.* Delete the old Phase 1 branches and worktrees, after committing any uncommitted edits and
    tagging everything as `phase1-archive`?
 2. Move the Phase 1 research scripts out of the working tree, kept in git history?
 3. Ask the organizers on Discord about the failed Dec 13 run (`20261213T012359-26ab0eed`), the
@@ -182,7 +183,12 @@ Deleting branches, worktrees, notes or scripts waits for the user's go-ahead.
 **Work in parallel.** Give each idea its own Git branch and worktree. Use the same baseline and
 frozen inputs for comparable results, with separate outputs per worktree.
 
-**Current direction.** Keep the simple 0.399 entry as the control. [Round 5](phase-2/experiments/round-5.md)
+**Current direction.** Keep the simple 0.399 entry as the control.
+[Round 6](phase-2/experiments/round-6.md) on December 21 put the block reader
+v3 ahead of v2 locally. Confirm on new photos, particularly scenes without people.
+V3 is local and unsubmitted.
+
+**Previous step.** [Round 5](phase-2/experiments/round-5.md)
 confirmed the visit-24 correction on new photos without changing the 608 text
 outcomes. Most gains were on people. Candidate v2 awaits checkpoint publication
 approval and official validation. Continue

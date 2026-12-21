@@ -1,5 +1,13 @@
 # Phase 2 technical notes
 
+## Status on December 21
+
+[Candidate v3](experiments/round-6.md) stacks the running state and all supplied
+blocks at visits 24, 36 and 46. Each row is normalized separately. The resulting
+feature widths are 6,912, 6,912 and 11,520. A separate affine projection and
+ReLU cutoff per visit use a shared five-row output matrix. One request-local
+cache holds only static weights. See the [local checks](logs/log-2026-12-21-round-6.md).
+
 ## Status on December 18
 
 The public best is photo v1 at 0.4000. [Candidate v2](experiments/round-5.md)

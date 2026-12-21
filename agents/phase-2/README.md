@@ -4,6 +4,10 @@ Start with [status](status.md) and [plan](plan.md).
 
 ## Experiments
 
+- [Round 6 block reader](experiments/round-6.md)
+- [Round 6 run log](logs/log-2026-12-21-round-6.md)
+- [Consolidation log](logs/log-2026-12-21-consolidation.md)
+
 - [Round 5 independent validation](experiments/round-5.md)
 - [Round 5 run log](logs/log-2026-12-18-round-5.md)
 

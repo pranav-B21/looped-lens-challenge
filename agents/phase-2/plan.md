@@ -19,15 +19,19 @@ passes the [evaluation checks](experiments/evaluation.md).
 | 9. Compare individual readouts | Done offline | [Round 4](experiments/round-4.md) tested 49 reachable names and seven visits. |
 | 10. Validate the visit-24 edit | Passed locally | [Round 5](experiments/round-5.md) tested 30 new photos and 608 labeled prompts. |
 | 11. Integrate v2 | Local checks passed | Two frozen corrections, unchanged seven visits. |
+| 12. Compare and integrate v3 | Local checks passed | [Round 6](experiments/round-6.md) adds block states at visits 24, 36 and 46. |
 
 ## Next steps
 
+Test frozen v3 on new photos with emphasis on objects other than people.
+V3 is the current local candidate. Retain v2 for matched comparisons.
+
 1. Get approval before publishing the new checkpoint. Verify the anonymous download.
-2. Run [practice and custom checks](logs/log-2026-12-18-round-5.md) on candidate v2.
+2. Run [practice and custom checks](logs/log-2026-12-21-round-6.md) on candidate v3.
 3. Get separate explicit approval before each leaderboard submission.
    Keep the simple control in the main checkout.
 
-The shared reader uses one fixed transformation at 24 and another at 46.
+The v3 reader applies one fixed transformation per corrected visit.
 The question below only applies to a separate routing design.
 
 ## Unsent question for the organizers

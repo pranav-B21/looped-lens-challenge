@@ -1,23 +1,20 @@
 # Phase 2 status
 
-Updated 2026-12-18 UTC. **0.4000, rank 62 of 70 teams** on the
-[public board](leaderboard.md). The [first photo reader](experiments/round-3.md)
-scored 0.0014 above the simple control, with no gain on Dataset A. The roadmap
-checkout still holds that simple control.
+Updated December 21, 2026. **V3 passed the local comparison.** The block reader
+improved from 117 to 128 of 212 patches versus v2 on the same passes. Background
+errors and all 608 text outcomes matched. These photos were previously studied.
+The checkpoint remains local. The last recorded public best is v1 at 0.4000
+([December 18 snapshot](leaderboard.md)). The main checkout retains the simple control.
 
-**Round 5 validated locally.** Candidate v2 keeps v1 at 46 and adds one
-correction at visit 24. On 30 independent photos it improved 103/212 to
-117/212 with background errors unchanged. All 608 text outcomes matched v1.
-The new checkpoint needs publication approval before official runner tests.
-No new submission.
-
-See the [comparison](experiments/round-5.md), [plan](plan.md) and
-[run log](logs/log-2026-12-18-round-5.md).
+See the [comparison](experiments/round-6.md), [plan](plan.md) and
+[run log](logs/log-2026-12-21-round-6.md).
 
 ## Working copies
 
-The main checkout is `p2/roadmap`. Each row has a separate local branch and worktree at
-`.worktrees/<idea>`. Code checkpoints below precede any documentation merges.
+The main checkout is `p2/roadmap`. On December 21 the finished experiments were archived.
+Only candidate-v1 to v3, r4-control, r4-refit, r5-validation and r6-accuracy still have a
+branch and a worktree at `.worktrees/<idea>`. The others are tags named `archive/p2/<idea>`.
+See [branches and worktrees](../branches.md) for all of them and how to restore one. Code checkpoints below precede any documentation merges.
 Inputs are shared by symlink. Each tree writes its own logs and metrics under `research/data/`.
 
 | Idea | Branch | Code | Offline script in research/ | Report |
@@ -49,13 +46,16 @@ Inputs are shared by symlink. Each tree writes its own logs and metrics under `r
 | r4-refit | p2/r4-refit | 80d5f8f | r4_refit.py | r4-five.json and r4-wide.json |
 | r5-validation | p2/r5-validation | ec13920 | r5_eval.py | r5-result.json |
 | candidate-v2 | p2/candidate-v2 | 634636f | candidate_check.py | candidate-check.json |
+| r6-accuracy | p2/r6-accuracy | e731386 | r6_replay.py | r6-results, r6-transfer, r6-blocks and r6-confirm JSON |
+| r6-diversity | p2/r6-diversity | 93416db | r6_diversity.py | diversity.json |
+| candidate-v3 | p2/candidate-v3 | 38a8dda | candidate_check.py | candidate-check.json |
 
-From the roadmap checkout, replay all 27 or a subset. Two workers keep memory use
+From the roadmap checkout, replay every experiment that has a worktree, or a subset. Two workers keep memory use
 down when different processes load the vocabulary projection.
 
 ```sh
 .venv/bin/python research/run_phase2.py --jobs 2
-.venv/bin/python research/run_phase2.py r5-validation candidate-v2
+.venv/bin/python research/run_phase2.py r6-accuracy candidate-v3
 ```
 
 The runner checks the branch in each tree. It has no collection or submission mode.

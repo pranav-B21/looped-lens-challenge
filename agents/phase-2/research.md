@@ -1,5 +1,17 @@
 # Reading Inkling in Phase 2
 
+## Can the model's saved information improve accuracy?
+
+Yes, on our photo tests. Inkling sets aside information as it works. We gave
+the reader those earlier records from the same spot in the image, alongside
+the state it was already reading. On one group of 72 photos, this recovered
+17 more patches than a reader trained the same way with the current state
+alone. On another 30 photos it recovered two more. Increasing the amount of
+training data also helped. We saw no change in which text questions passed.
+
+Most of the gains still involve recognizing people. We need new images to
+check how well the improvement carries over.
+
 ## Why test an earlier visit?
 
 Our best entry makes one adjustment late in the model. It helped the model's
