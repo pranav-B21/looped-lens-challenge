@@ -107,3 +107,7 @@ Tags are `archive/<branch>`. Saved results use the folder name.
 | `version1` | v1 to v3. v2 was flagged for reading two positions | No, 4 commits |
 | `idea/tuned-lens` | First tuned-lens attempt, replaced by `idea/tuned` | No, 2 commits |
 | `cursor/optimized-inkling-lens-v1-9655` | Cursor's first entry. Reads two positions, against the rules | No, 1 commit |
+
+One more tag, `archive/cursor/optimized-inkling-lens-v1-96b6`, holds a sibling of Cursor's first
+entry that existed only on GitHub. The fork now lists three branches: `main`, `idea/simple` and
+`p2/roadmap`.
