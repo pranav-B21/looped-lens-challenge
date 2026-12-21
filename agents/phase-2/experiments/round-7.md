@@ -57,6 +57,15 @@ have not approved it. Photos only: charts, printed text and textures are unteste
 - 100 held-out photos, one patch each: 95.1% of 700 lines hold a true object or colour, 94-97% by
   visit, 69 seconds (`research/photo_runner.py`).
 
+## Official result
+
+`20261221T213947-4e52c6f1`: **0.4731**, from 0.4000. A .6857 (.3000), B .75 (.76), C .26 (.26),
+D .67 (.66), E .00 (.02). A accepted 480 of 700 lines. Only image patches changed, so A reads
+image patches. Our 95% on photos overstated A by about 27 points: the judge is stricter, or A holds
+pictures unlike our photos. The seven lines at a patch are nearly the same, so they mostly pass or
+fail together.
+
 ## Next
 
-Separate approval to submit. Compare each dataset with photo v1 (A .30, B .76, C .26, D .66, E .02).
+Find which of those two it is before refitting: test on charts, printed text, drawings and
+textures, and measure how many of a line's words are right, not only whether one is.
