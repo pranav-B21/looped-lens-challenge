@@ -23,6 +23,28 @@ above Argentina, it casts a vote for that other option even though it contains t
 correct word. Our small text experiment did this more often after training. We therefore
 track wrong votes and complete pairs alongside the number of correct words surfaced.
 
+## How does the new text reader work?
+
+The plain translator reads a word straight off the model's halfway notes. That works late in the
+model, where the notes already look like words. Early on they don't.
+
+So at the earlier stages we give the notes a small nudge and let the model's own final layers
+finish the job, as if it were its own thought. At most of the later stages a small correction
+before the translator is enough. We tried the nudge everywhere and it did worse on unfamiliar
+kinds of question, so we use each method mostly where it helps.
+
+## How do we know it is reading and not reciting?
+
+We swap in the notes from another question. A real reader should then name the other question's
+answer. One early stage failed this: it kept saying "Eiffel" and "NBA" whatever the question was.
+We removed it. The eight stages we kept each name their own question's answer more often than another's.
+
+## Is it fair to train on WorkspaceBench?
+
+It is not against the competition's rules, but the benchmark's authors ask people not to. You
+decided we may. We say so publicly, and keep a quarter of the questions out of training to test on.
+Training on them helped with questions of the same kinds and did nothing for other kinds.
+
 ## Earlier design decisions
 
 **Phase 2 candidate, December 12.** We use the model’s own translator at visits 44 and 45

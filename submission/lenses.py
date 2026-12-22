@@ -1,11 +1,20 @@
-"""Read an image patch with a fitted linear map, and everything else with the plain logit lens.
+"""Read an image patch with a fitted linear map, and a text token with a trained low-rank correction.
 
 At an image patch the first stored block is the patch's own embedding, about a quarter as large
-as at any text token, so the supplied state alone says which kind of position this is. There,
-one map per visit reads the running state and the stored blocks and names two colours, light or
-dark, and seven objects. The maps were fitted on 3,900 Visual Genome photos and 600 drawn charts,
-pages, patterns and shapes. Each call uses only the states it is given; the request cache holds
-only static weights and a fixed vocabulary filter.
+as at any text token, so the supplied state alone says which kind of position this is.
+
+Image patch: one map per visit reads the running state and the stored blocks and names two
+colours, light or dark, and seven objects. The maps were fitted on 3,900 Visual Genome photos and
+600 drawn charts, pages, patterns and shapes.
+
+Text token: each visit has one correction of rank 64, trained to surface what the model has worked
+out. At visits 44, 45 and 47 it is added to the normed state, which the model's unembedding
+then reads. At visits 24, 36, 42, 43 and 46 it edits the running state, and the model's own last
+layers (18 to 23, or those left) read the edited state, alone, before the unembedding. The
+corrections were trained on prompts of our own and on 813 WorkspaceBench prompts.
+
+Each call uses only the states it is given; the request cache holds only static weights and a
+fixed vocabulary filter.
 """
 
 import torch
@@ -13,7 +22,11 @@ import torch
 REPOSITORY = "pranavbelligundu/inkling-looped-lens"
 CHECKPOINT = "patch-reader-72434d7d3be2.safetensors"
 DIGEST = "72434d7d3be293a31fec10451bea868f57acaed17335a7a1681025a51a8cc83a"
+TEXT_CHECKPOINT = "text-reader-dd3d860de57b.safetensors"
+TEXT_DIGEST = "dd3d860de57b943cf56c12b27a0c42e0d29e44860f4ab4bb868a576e67df8638"
 PATCH_RMS = 0.5  # patches measure 0.06 to 0.29, text tokens 0.86 and up
+EDITED = (24, 36, 42, 43, 46)  # text visits whose edited state the last layers read
+LAST_LAYERS, LAST_VISIT = 18, 42  # the last block's first layer, and the visit that runs it
 _weights = None
 
 
@@ -39,24 +52,63 @@ def fetch(repository, filename, digest):
     return safetensors.torch.load(data)
 
 
-def patch_lens(model, h, block_states, layer):
-    if len(block_states) and block_states[0].float().square().mean().sqrt() < PATCH_RMS:
+def reader(model, h, block_states, layer):
+    block_states = block_states.to(h.device)  # at visit 42 the two can be on different GPUs
+    if block_states[0].float().square().mean().sqrt() < PATCH_RMS:
         return _read_patch(h, block_states, layer)
-    return logit_lens(model, h, block_states, layer)
+    return _read_text(model, h, block_states, layer)
+
+
+def _tensors():
+    """Both files, fetched once per NDIF request. Returned, because NDIF gives each function its own globals."""
+    global _weights
+    if _weights is None:
+        _weights = fetch(REPOSITORY, CHECKPOINT, DIGEST) | fetch(REPOSITORY, TEXT_CHECKPOINT, TEXT_DIGEST)
+    return _weights
+
+
+def _unit(x):
+    return x / (x.square().mean(-1, keepdim=True) + 1e-6).sqrt()
+
+
+def _read_text(model, h, block_states, layer):
+    weights = _tensors()
+    down, up, bias = (weights[f"text.{layer}.{key}"].to(h.device) for key in ("down", "up", "bias"))
+    language_model, state = model.model.language_model, h.float()
+    if layer in EDITED:
+        size = (state.square().mean() + 1e-6).sqrt()
+        edited = state + size * (state / size @ down @ up + bias)
+        z = language_model.norm(_last_layers(language_model, edited.to(h.dtype), block_states, layer))
+    else:
+        # The first stored block is the token's own embedding. The correction does not read it.
+        seen = torch.cat([_unit(state)[None], _unit(block_states[1:].float())]).flatten()
+        z = language_model.norm(h).float()
+        z = z + (seen @ down @ up + bias).to(z.device)
+    return _top(model.lm_head(z.to(h.dtype)))
+
+
+def _last_layers(language_model, h, block_states, layer):
+    """Run one state through the model's last layers, as a sequence of one token."""
+    h, blocks = h[None, None], block_states[None, None]
+    for i in range(max(LAST_LAYERS, layer - LAST_VISIT + LAST_LAYERS), 24):
+        zero = torch.zeros(1, 1, dtype=torch.long, device=h.device)
+        new = language_model.layers[i](h, blocks.to(h.device), attention_mask=None, relative_distance=zero, conv_mask=None, position_ids=zero)
+        if i == LAST_LAYERS:  # a new block starts: the state before it is set aside
+            blocks = torch.cat([blocks.to(h.device), h[:, :, None]], 2)
+        h = new
+    return language_model.final_input(blocks.to(h.device), h)[0][0, 0]
 
 
 def _read_patch(h, block_states, layer):
-    global _weights
-    if _weights is None:
-        _weights = fetch(REPOSITORY, CHECKPOINT, DIGEST)
-    a, b, bias = (_weights[f"{layer}.{key}"].to(h.device).float() for key in ("A", "B", "bias"))
-    x = torch.cat([h.unsqueeze(0), block_states]).float()
-    x = (x / (x.square().mean(-1, keepdim=True) + 1e-6).sqrt()).flatten() / x.numel() ** 0.5
+    weights = _tensors()
+    a, b, bias = (weights[f"{layer}.{key}"].to(h.device).float() for key in ("A", "B", "bias"))
+    x = torch.cat([h.unsqueeze(0), block_states])
+    x = _unit(x.float()).flatten() / x.numel() ** 0.5
     scores = x @ a @ b + bias
     colours, tone, objects = scores[:11], scores[11], scores[12:]
     # The map's tone output is positive for a light patch. ids: 11 colours, light, dark, objects.
     rows = [*colours.topk(2).indices.tolist(), 11 if tone > 0 else 12, *(objects.topk(7).indices + 13).tolist()]
-    return _weights["ids"][rows]
+    return weights["ids"][rows]
 
 
 VOCABULARY = 200_058  # rows of lm_head past this are padding with no text

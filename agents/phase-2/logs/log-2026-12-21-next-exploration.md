@@ -160,3 +160,17 @@ Cautions. The held-out quarter has the same kinds and templates as the training 
 Checked afterwards: where the answer was never an answer in the benchmark's training part for that kind (347 positions), its gain over the
 mix without it is +0.058 (+0.009 to +0.108); where it was, +0.131. So part of the gain is familiar answer words, not all.
 Chains and dated facts got worse there on small counts. prismane16's own training data may overlap the benchmark; not checked.
+
+## The text reader as an entry
+
+The user approved committing, merging `p2/patch-reader`, publishing the weights and running the checks. Not submitted.
+
+- **Entry:** `lenses.reader` at 24, 36 and 42-47. Weights `text-reader-dd3d860de57b.safetensors` on Hugging Face, with WorkspaceBench training disclosed.
+- **Image map for visit 42** fitted as in round 8 (`research/patch_extra.py`); refitting visit 44 gave its published numbers.
+- **Two faults the runner found, both fixed.** NDIF gives each function its own globals, so weights loaded in one function were
+  missing in another. At visit 42 `h` and `block_states` can be on different GPUs. How NDIF spreads the model changes between runs.
+- **Visit 12 dropped.** On kinds in no fit it held its own prompt's label 0.033 of the time and another prompt's 0.025: a memorised list. Without it:
+  0.618 from 0.612 on the benchmark quarter, 0.345 from 0.340 on 400 held-out positions. This was seen on the held-out sets, so those two numbers are slightly favoured.
+- **Checks on the final version:** practice 9/10 (exact matching), smoke 6/6, filter ok, 100 held-out photos with a true word on 0.914 of lines
+  (0.913 for the entry before). Nine visits took 128 s for 200 questions, the entry before 112 s. The organizers' pytest suite was not run: pytest is not installed, and their code is unchanged.
+- **Parity:** the lens gives the fitting code's ten words 0.984-0.998 of the time on this Mac (160 positions).

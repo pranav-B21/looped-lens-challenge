@@ -14,6 +14,15 @@ result once it is scored.**
 | P2 simple | `idea/simple` @ `b668c03` | 24, 36, 43–47 | 6/10 | 0.30 / 0.76 / 0.25 / 0.66 / 0.02 = **0.399** | Plain logit lens + fixed filter, no weights. Phase 2 best |
 | P2 patch reader | `p2/patch-reader` @ `f0ee091` | 24, 36, 43–47 | 6/10 | .686 / .75 / .26 / .67 / .00 = **0.4731** | Best public score |
 | P2 wider patch reader | `p2/patch-reader` @ `e56c28a` | 24, 36, 43–47 | 6/10 | .926 / .76 / .26 / .67 / .02 = **0.5271** | Best Phase 2 score; A is near its ceiling |
+| P2 text reader | `p2/kind-map` | 24, 36, 42–47 | 9/10 | Unscored | Ready, waiting for approval to submit |
+
+### P2 text reader, December 21
+
+Image patches as in the wider patch reader, with one new map for visit 42. Text positions: a trained rank-64 correction per visit. At
+44, 45 and 47 it is added to the normed state; at 24, 36, 42, 43 and 46 it edits the state, which the model's own layers 18-23 then read.
+Trained on our own prompts and 813 WorkspaceBench prompts (the user's decision; disclosed on the model card). Through the official runner: 0.618 of
+positions on 272 held-out WorkspaceBench prompts (plain lens 0.214), 0.345 on 400 positions of six kinds in no fit. To beat: B .76, C .26, D .67.
+Weights `text-reader-dd3d860de57b.safetensors`. Details in the [log](logs/log-2026-12-21-next-exploration.md).
 
 ### P2 wider patch reader, December 21
 
