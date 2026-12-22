@@ -2,6 +2,41 @@
 
 From the December 15 research notes in `c3710c6`. Team reports are leads for experiments. The leaderboard alone cannot identify how a team achieved its score.
 
+## 12-21 research: why our reader does not transfer, and what the leaders do differently
+
+Searched after our second reader missed its rule. Team numbers are their own, not replicated. Board snapshot 20261222T034141Z.
+
+**Nobody we found reaches unseen kinds; the leaders cover more kinds.**
+- interpretune (first, 0.708) trained on 127,745 questions in 69 kinds, from its own generators and public sets
+  (TwoHopFact, LRE, MuSiQue, TriviaQA, GSM8K and others). Ours: about 44,000 prompts written, 25 kinds trained.
+  [Card](https://huggingface.co/speediedan/looped-lens-20261216T1140).
+- Its report: on five kinds in no fit, 210 questions, 1 won and 1 lost. A later card: "Nothing changes on a kind that no fit
+  holds" ([card](https://huggingface.co/speediedan/looped-lens-20261216T1959)).
+- New shapes of a trained kind do gain: kinds of text 0.10 to 0.72 on two shapes held out whole, relations 0.51 to 0.89 on relations
+  held out whole ([1](https://huggingface.co/speediedan/looped-lens-20261218T0411), [2](https://huggingface.co/speediedan/looped-lens-20261218T0651)).
+- Few distinct answers get memorised. prismane16's keep-in-mind part knew its 592 words and read others 4-10% of the time; 16,658
+  words took it from .15 to .53 before the sentence ([card](https://huggingface.co/prismane16/inkling2-mini-corrected-lens)).
+- So leaving out whole families is a harder test than the leaders themselves pass. New shapes of known kinds, plus a limit on harm, is the fairer bar.
+
+**The leaders whose method is public edit the state and run the model's last layers on it.** interpretune, Dropout and abayb do.
+prismane16 decodes directly with broad training: A .90, B .85, D .84, but C .27. Every top-12 team has C at .44 or more; not
+all publish how. interpretune's C went .36 to .43-.52 in the entries after it refitted with WorkspaceBench rows (12-18), then .10 to .74 on
+12-20 and 12-21 with no public card. The benchmark's authors ask that its items not be used for training. The user decided on 12-21 that we may; a fixed quarter stays held out (`research/wsb_split.py`), and any public card must say so.
+Our rebuild of Dropout's lens did not beat prismane16 on the benchmark, so this is a lead, not a result.
+
+**Research**
+- [Activation Oracles](https://arxiv.org/abs/2512.15674) (ICML 2026): at a fixed 400,000 examples, giving 60% to a label-free task
+  (predict nearby text) still improved most out-of-distribution scores; 1M examples did best.
+- [J++ lens](https://www.lesswrong.com/posts/nc9dHfcB22JdMzGbr/paper-j-lens-jacobian-filtering-enables-more-faithful): label-free map from the model's own gradients, 55% against 36% for the
+  J-lens. interpretune found no pooled gain from J-lenses on Inkling, so low priority.
+- [Goodfire on Inkling 2 Mini](https://www.goodfire.com/research/interpreting-inkling-2-mini): the logit lens is poor except in the last layers of each loop; running the last block works very
+  well. They ran it on the whole context and scored the final output, not hidden steps.
+- [Probe subspaces](https://arxiv.org/abs/2609.02893): a few principal components carry what transfers, but finding them used target labels. Not usable as is.
+
+**Feasible here.** Layers 18-23 of the public checkpoint are 5.68 GB, so an edit could be trained through them on this Mac. A lens may
+call the model's modules on the state it is given. Phase 1's worry was that later layers re-read the prompt; Phase 2 clears
+the inputs. An edit trained only on accuracy can still learn a constant, so keep the swap test.
+
 ## Phase 2, as of 2026-12-15 (23:00 UTC board)
 
 **The board.** 69 ranked teams. Leader Ruikai Peng 0.688 (A .95, B .90, C .64, D .93, E .02).

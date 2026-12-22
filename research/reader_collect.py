@@ -2,6 +2,7 @@
 
     reader_collect.py --check             # batched states against one prompt at a time
     reader_collect.py --shard 0/2         # finished files are skipped, so a rerun resumes
+    reader_collect.py --set reader2       # the second round of prompts
 
 Prompts of one length share a batch, so nothing is padded. A file holds, for every read position, h at VISITS,
 the first two stored blocks (the later ones are h at 24, 36 and 42) and, per prompt, the model's five likeliest
@@ -67,11 +68,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--shard", default="0/1")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--set", default="reader", choices=("reader", "reader2"))
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     shard, shards = map(int, args.shard.split("/"))
     torch.set_num_threads(2)
-    text = (STORE / "questions.jsonl").read_text()
+    store = STORE.parent / args.set
+    text = (store / "questions.jsonl").read_text()
     rows, stamp = [json.loads(line) for line in text.splitlines()], hashlib.sha256(text.encode()).hexdigest()[:12]
     from nnsight import TransformersModel
     model = TransformersModel(MODEL)
@@ -87,7 +90,7 @@ def main():
             print(v, "relative gap median %.4f max %.4f" % ((g := (a - b).norm(dim=1) / b.norm(dim=1)).median(), g.max()))
         print("same likeliest next token", (together["next"][:12, 0] == alone["next"][:, 0]).float().mean().item())
         return
-    out_dir = STORE / "states"
+    out_dir = store / "states"
     out_dir.mkdir(exist_ok=True)
     todo = [(i, r) for i, r in enumerate(requests) if i % shards == shard and not (out_dir / f"{i:04d}.pt").exists()][: args.limit]
     for i, request in todo:

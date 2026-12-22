@@ -284,7 +284,8 @@ def words_of(text):
     return re.findall(r"\w+", text.lower())
 
 
-def main():
+def write(sources, held_out, out, prefix="r", before=()):
+    """Check, split and store the prompts of ``sources``, a function of the words to keep in mind. ``before``: prompts already used."""
     tok = AutoTokenizer.from_pretrained("thinkingmachines/Inkling-2-Mini", local_files_only=True)
     texts = [tok.decode([i]) for i in range(200_000)]
     named = {norm(t) for t in texts} - {""}
@@ -306,12 +307,12 @@ def main():
     common = [t[1:] for t in texts if re.fullmatch(r" [a-z]{4,12}", t) and t[1:] in known and norm(t) not in taken][400:]  # past the function words
     print("words to keep in mind", len(common))
 
-    items = [r for source in (ordinary(), countries(), sums(5000), chains(5000), stories(1500), keep(4500, common), foreign(), pairs(), users(), topics(), held_out()) for r in source]
+    items = [r for source in sources(common) for r in source]
     golds = defaultdict(list)
     for r in items:
         if can(r[5]):
             golds[r[0]].append(r[5])
-    rng, rows, dropped, seen = random.Random(12), [], Counter(), set()
+    rng, rows, dropped, seen = random.Random(12), [], Counter(), set(before)
     for kind, group, style, prompt, reply, gold, also, answer, wrong in items:
         w = words_of(prompt)
         if norm(prompt) in exact or any(tuple(w[i:i + 8]) in grams for i in range(len(w) - 7)):
@@ -336,10 +337,9 @@ def main():
                 positions.pop(extra, None)
         ids = tok(text, add_special_tokens=False)["input_ids"]
         assert 0 <= min(positions.values()) and max(positions.values()) < len(ids)
-        split = "heldout" if kind in HELD_OUT else "dev" if share(group, 10) == 0 else "train"
-        rows.append(dict(id=f"r{len(rows):05d}", kind=kind, split=split, style=style, model_input=text, tokens=len(ids), positions=positions,
+        split = "heldout" if kind in held_out else "dev" if share(group, 10) == 0 else "train"
+        rows.append(dict(id=f"{prefix}{len(rows):05d}", kind=kind, split=split, style=style, model_input=text, tokens=len(ids), positions=positions,
                          gold=gold, also=[a for a in also if can(a)], answer=answer, wrong=clean[:4]))
-    out = DATA / "reader"
     out.mkdir(exist_ok=True)
     (out / "questions.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     count = Counter((r["kind"], r["split"]) for r in rows)
@@ -351,6 +351,10 @@ def main():
     for kind in dict.fromkeys(r["kind"] for r in rows):
         r = show.choice([r for r in rows if r["kind"] == kind])
         print(f"[{kind}] {r['model_input'].replace(chr(10), ' / ')[-190:]!r} gold={r['gold'][:2]} also={r['also'][:2]} answer={r['answer'][:1]} wrong={[w[0] for w in r['wrong']]}")
+
+
+def main():
+    write(lambda words: (ordinary(), countries(), sums(5000), chains(5000), stories(1500), keep(4500, words), foreign(), pairs(), users(), topics(), held_out()), HELD_OUT, DATA / "reader")
 
 
 def rows_of(path):

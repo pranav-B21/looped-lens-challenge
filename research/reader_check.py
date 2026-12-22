@@ -1,6 +1,6 @@
 """Check the collected states and measure where we start: the plain lens and the model itself, by kind. Offline.
 
-    .venv/bin/python research/reader_check.py
+    .venv/bin/python research/reader_check.py [reader2]
 
 "opens right" is the share of prompts with an answer whose likeliest next token is that answer, or its first three
 digits. A reply that opens with "The" or "Let" counts as no, so it is a lower bound on what the model knows. A prompt passes when the gold has strictly more votes than each wrong option over our
@@ -9,6 +9,7 @@ seven visits; the other things it is right to show (``also``) count for nobody.
 from collections import Counter, defaultdict
 import hashlib
 import json
+import sys
 
 import torch
 from transformers import AutoTokenizer
@@ -19,10 +20,11 @@ from score import norm
 
 
 def main():
-    text = (STORE / "questions.jsonl").read_text()
+    store = STORE.parent / (sys.argv[1] if len(sys.argv) > 1 else "reader")
+    text = (store / "questions.jsonl").read_text()
     rows = {r["id"]: r for r in map(json.loads, text.splitlines())}
     stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
-    files = sorted((STORE / "states").glob("*.pt"))
+    files = sorted((store / "states").glob("*.pt"))
     expect = {(r["id"], k) for r in rows.values() for k in r["positions"]}
     tok = AutoTokenizer.from_pretrained("thinkingmachines/Inkling-2-Mini", local_files_only=True)
     dev = "mps" if torch.backends.mps.is_available() else "cpu"

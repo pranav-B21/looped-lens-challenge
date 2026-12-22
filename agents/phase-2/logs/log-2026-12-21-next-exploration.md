@@ -50,3 +50,113 @@ Nothing trained or submitted.
 
 Next: fit a reader per visit from h and the stored blocks, offline. Judge it on dev, on the held-out kinds and on the
 WorkspaceBench panel (measure only) against the plain lens. Stop if the held-out kinds do not improve.
+
+## First direct reader (same day)
+
+The user approved training it on this Mac. Offline only: no NDIF, nothing published or submitted.
+
+- Settings and visits (12, 24, 36, 43-47) were chosen on left-out training kinds. Held-out kinds and benchmark were read
+  once for the decision; a breakdown by kind and visit list followed.
+- Held-out kinds 0.415 to 0.406: the stop rule is met, so no entry from this reader. Benchmark 0.209 to 0.424.
+- Open, for the user: a second round with more kinds (word lists by category, comparisons, tracking, many more topics) and
+  new held-out kinds.
+
+## Second training set (same day)
+
+The user approved writing it and collecting its states. Done: 12,654 prompts, 26,158 read positions, 54 NDIF requests, no failed
+attempts, all checked. Not trained on, committed, published or submitted.
+
+## Second direct reader (same day)
+
+The user approved training it. Held-out kinds 0.254 to 0.304, but number patterns lost 0.056 against a limit of 0.03: the
+rule is not met, so no entry. Not committed, published or submitted.
+
+## Mixing the plain lens with the reader (same day)
+
+The user approved the test. Offline only. The mix passes the test set for it, but the gain on left-out families is small (0.277 for
+the full reader, 0.292 for the mix, 0.281 plain), and it gives up part of the gain on familiar kinds. Not committed, published or submitted.
+
+Open, for the user: a small set of fresh held-out kinds, read once by the fixed mix, before any entry.
+
+## Online research (same day)
+
+The user asked for it because the reader gains little. Written up in `methods.md`. Main points: leaders win by covering many more
+kinds, not by reaching unseen ones; those with public methods train an edit through the model's last layers. Suggested next: train such an edit on
+the prompts we already have and compare it with the direct reader on the same left-out families, before writing more.
+
+## Edit through the last layers: the rule, written before any result
+
+The user approved training on WorkspaceBench questions and using the model's last layers locally.
+`research/coda_local.py` runs layers 18-23 on this Mac from the cached public checkpoint. It matches NDIF on
+the same states: 0.94-0.985 of the ten words shared, first word the same 0.93-0.99 (192 positions, all visits).
+
+**Comparison** (`research/exit_fit.py`): same questions, labels, loss and left-out families as the direct reader
+of round two. No WorkspaceBench questions in this step.
+
+The edit replaces the direct reader only if both hold, with 95% intervals over prompts:
+1. **Unseen families:** its pass rate over the four left-out families beats the direct reader's (interval above
+   zero), and is not below the plain lens (lower end above -0.01).
+2. **Known kinds, new questions:** not below the direct reader (lower end above -0.02).
+
+It must also pass the swap test: a line holds its own prompt's label clearly more often than another's.
+Settings are picked on a small trial on one family (facts), so that family is slightly favoured; it is also
+reported apart.
+
+**Settings trial** (facts left out, 12,000 training positions, three passes; share of lines naming the gold):
+
+| Visit | Lens | Unseen kinds | Known kinds, new questions |
+|---|---|---|---|
+| 24 | plain / direct / edit | 0.077 / 0.119 / 0.233 | 0.040 / 0.167 / 0.254 |
+| 44 | plain / direct / edit | 0.421 / 0.453 / 0.382 | 0.180 / 0.346 / 0.386 |
+
+Edit rows are for lr 0.003, pull 1. Pull 0.1 and 0.01 and lr 0.01 were not better on unseen kinds at 24; at 44 all four were
+0.355-0.383. Used for the full run: lr 0.003, pull 1, 12,000 positions for both readers.
+
+A first check of the local layers wrongly showed 0.6 of the words shared for unedited late states: it ranked
+the public file's padding rows, which NDIF's head does not have. Fixed.
+
+WorkspaceBench split fixed in `research/wsb_split.py`: 813 of the panel's prompts may be trained on, 272 are held out.
+
+**From the patch-reader session (checked against its branch).** The wider patch reader scored 0.5271, rank 47 of 80:
+A .9257, B .76, C .26, D .67, E .02 (`20261222T034120-52834b07`). Its text positions use the plain lens, so B .76, C .26 and
+D .67 are what a text reader has to beat. This branch started before it. **Before preparing any entry here:** commit, merge
+`p2/patch-reader` (464d32f; the reader is e56c28a), and check that `submission/lenses.py` names checkpoint `72434d7d3be2`.
+With the old patch reader A was .686, about .05 of the total score.
+
+**Result of the full replacement: rule not met** (`exit_eval.py`; 9,323 unseen-kind positions, 10,149 known-kind).
+
+| Reader | Unseen kinds | Known kinds, new questions |
+|---|---|---|
+| Plain | 0.273 | 0.274 |
+| Direct | 0.277 | 0.492 |
+| Edit through the last layers | 0.264 | 0.547 |
+| Edit to 42, direct after | 0.289 | 0.525 |
+| Mix picked on three families, read on the fourth | 0.288 | 0.544 |
+
+Edit minus direct: unseen -0.013 (95% -0.019 to -0.006), known +0.055 (+0.045 to +0.065). Swap test passed: over the families a line
+holds its own label 0.09-0.40 of the time, another prompt's 0.003-0.036.
+The mixes (`exit_mix.py`) meet both conditions. "Edit to 42, direct after" minus direct: unseen +0.011 (+0.007 to +0.016), known +0.032
+(+0.025 to +0.039). The early/late idea came from the settings trial, which used the facts family, before the full run.
+
+**Next fit, design and rule written before it is trained.** Visits: direct at 12, 44, 45, 47; edit at 24, 36, 42, 43, 46 (the commonest
+picks weighing unseen and known kinds equally). Trained on every training kind (about 24,000 positions, even over kinds), once with and once
+without the 813 WorkspaceBench training prompts. Read on the 272 held-out prompts.
+1. The mix with WorkspaceBench beats reader 2 on the held-out 272 (95% interval over prompts above zero).
+2. On round two's six held-out kinds it is not below the plain lens (lower end above -0.01). These kinds have been read before.
+3. If training on WorkspaceBench does not beat the same mix without it on the held-out 272, leave the benchmark out.
+
+**Result of the mix: all three conditions met** (`exit_final.py`; weights `research/data/reader2/mix_wsb.safetensors`, `mix_own.safetensors`, not published).
+
+| Read on | Plain | Reader 2 | Mix, own questions | Mix with WorkspaceBench | prismane16 v10 |
+|---|---|---|---|---|---|
+| WorkspaceBench, held-out quarter (752 positions, 272 prompts) | 0.214 | 0.459 | 0.504 | 0.601 | 0.528 |
+| Round two's six held-out kinds (4,460) | 0.254 | 0.304 | 0.346 | 0.343 | - |
+
+1. Mix with the benchmark minus reader 2, held-out quarter: +0.142 (95% +0.101 to +0.184).
+2. Minus plain, six held-out kinds: +0.088 (+0.077 to +0.100). By kind, calendar level (0.28), the others up; number pattern 0.36 to 0.40.
+3. Training on the benchmark: +0.097 (+0.057 to +0.136) on the held-out quarter, -0.003 (-0.012 to +0.005) on the six kinds.
+
+Cautions. The held-out quarter has the same kinds and templates as the training part, so it shows new questions of known kinds.
+Checked afterwards: where the answer was never an answer in the benchmark's training part for that kind (347 positions), its gain over the
+mix without it is +0.058 (+0.009 to +0.108); where it was, +0.131. So part of the gain is familiar answer words, not all.
+Chains and dated facts got worse there on small counts. prismane16's own training data may overlap the benchmark; not checked.
