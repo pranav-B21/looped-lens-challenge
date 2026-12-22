@@ -42,4 +42,7 @@ on .973 of test photo lines (.954 before), and both are on .742 (.608 before).
 
 Files: `research/wide.py`, `graphics.py`, `patch_labels.py`, `v2_final.py`, `v2_check.py`.
 Weights: `patch-reader-72434d7d3be2.safetensors`, on Hugging Face since commit `a07df02a`.
-Submission is set for 19:41 Pacific on December 21, at the user's request.
+
+**Official score: 0.5271** (`20261222T034120-52834b07`), from 0.4731. A .9257, B .76, C .26, D .67, E .02.
+Rank 47 of 80, not flagged. Only the patch weights changed, so the A gain (.686 to .926) is theirs.
+Labels, photos, drawings and ranking changed together, so we cannot say how much each one gave.

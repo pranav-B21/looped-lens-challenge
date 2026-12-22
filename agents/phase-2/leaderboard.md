@@ -10,6 +10,18 @@
   - `--team "<name>"` prints one team's history; `--team "Pranav B"` is ours.
 - **What the feed shows and doesn't:** it holds scores, run time, the union of visits read, and a `flagged` field. It never shows a lens, its positions or its code, so read the patterns as hints. Every idea taken from here still has to pass `LENS_RULES.md`.
 
+## Snapshot on 2026-12-22 at 03:50 UTC (1,005 scored entries, 80 teams)
+
+| Entry | A | B | C | D | E | Overall |
+|---|---:|---:|---:|---:|---:|---:|
+| Ours, rank 47 | .93 | .76 | .26 | .67 | .02 | .527 |
+| interpretune, 1st | .96 | .89 | .75 | .94 | .00 | .708 |
+| Ruikai Peng, 2nd | .95 | .90 | .64 | .93 | .02 | .688 |
+| Yelarys Yertaiuly, 3rd | .97 | .95 | .56 | .84 | .02 | .667 |
+
+Our A now matches the top teams. Against the leader the gaps are C .49, D .27, B .13 and A .03,
+so the text questions hold almost all the remaining score (about .18 overall). E is near zero for all.
+
 ## Snapshot on 2026-12-15 at 23:00 UTC
 
 The [earlier research](methods.md) recorded 69 ranked teams. Our simple entry was 60th.

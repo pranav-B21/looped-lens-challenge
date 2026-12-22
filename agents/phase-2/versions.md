@@ -13,12 +13,12 @@ result once it is scored.**
 | P2 v8 hybrid, retry | `idea/phase2` @ `bd7a5e6` | 44, 45, 46 | 8/10 | 0.37 / 0.70 / 0.23 / 0.58 / 0.02 = **0.379** | First Phase 2 score; rank 62 of 66 on 12-15 |
 | P2 simple | `idea/simple` @ `b668c03` | 24, 36, 43–47 | 6/10 | 0.30 / 0.76 / 0.25 / 0.66 / 0.02 = **0.399** | Plain logit lens + fixed filter, no weights. Phase 2 best |
 | P2 patch reader | `p2/patch-reader` @ `f0ee091` | 24, 36, 43–47 | 6/10 | .686 / .75 / .26 / .67 / .00 = **0.4731** | Best public score |
-| P2 wider patch reader | `p2/patch-reader` @ `e56c28a` | 24, 36, 43–47 | 6/10 | set for 19:41 PT, December 21 | Better labels and drawn graphics |
+| P2 wider patch reader | `p2/patch-reader` @ `e56c28a` | 24, 36, 43–47 | 6/10 | .926 / .76 / .26 / .67 / .02 = **0.5271** | Best Phase 2 score; A is near its ceiling |
 
 ### P2 wider patch reader, December 21
 
 Same lens code with new weights: colours by hue, exact outlines, 3,900 photos and 600 drawings.
-See [Round 8](experiments/round-8.md). Weights are online; submission set for 19:41 Pacific.
+See [Round 8](experiments/round-8.md). A rose from .686 to .926 with only the patch weights changed. Rank 47 of 80.
 
 ### P2 patch reader, December 21
 
