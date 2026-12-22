@@ -174,3 +174,12 @@ The user approved committing, merging `p2/patch-reader`, publishing the weights 
 - **Checks on the final version:** practice 9/10 (exact matching), smoke 6/6, filter ok, 100 held-out photos with a true word on 0.914 of lines
   (0.913 for the entry before). Nine visits took 128 s for 200 questions, the entry before 112 s. The organizers' pytest suite was not run: pytest is not installed, and their code is unchanged.
 - **Parity:** the lens gives the fitting code's ten words 0.984-0.998 of the time on this Mac (160 positions).
+
+## Leaderboard result, December 22
+
+The user approved submitting the entry as it stood, so that the text reader's effect could be seen apart from the coming image reader.
+Submission `20261222T190559-1a10e699` (`e6148be`): **0.6015**, rank 24, from 0.5271 and rank 47. A .9275, B .86, C .36, D .82, E .04. It ran in 486 s.
+B, C and D rose by .10, .10 and .15. The next slot opens at about 01:06 UTC on December 23.
+
+**Next.** Merge the improved image reader when its branch is done, with a map for visit 42, and rerun the checks. A has at most about .04 to give, which is
+.01 overall. C has .50 to the leader, .10 overall, so the text side is where the score is.

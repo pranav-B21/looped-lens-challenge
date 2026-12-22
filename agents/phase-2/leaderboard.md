@@ -10,6 +10,19 @@
   - `--team "<name>"` prints one team's history; `--team "Pranav B"` is ours.
 - **What the feed shows and doesn't:** it holds scores, run time, the union of visits read, and a `flagged` field. It never shows a lens, its positions or its code, so read the patterns as hints. Every idea taken from here still has to pass `LENS_RULES.md`.
 
+## Snapshot on 2026-12-22 at 19:17 UTC (1,056 scored entries, 80 teams)
+
+| Entry | A | B | C | D | E | Overall |
+|---|---:|---:|---:|---:|---:|---:|
+| Ours, rank 24 | .93 | .86 | .36 | .82 | .04 | .602 |
+| interpretune, 1st | .96 | .89 | .86 | .93 | .00 | .728 |
+| umdnn, 2nd | .94 | .91 | .77 | .94 | .02 | .716 |
+| waka.mx, 3rd | .96 | .88 | .76 | .94 | .02 | .712 |
+
+Gaps to the leader: C .50, D .11, B .03, A .03. C alone is worth .10 overall, about four fifths of the .127 gap.
+interpretune moved C from .24 to .86 between 12-21 01:15 and 12-22 13:17 UTC with the same ten visits, so its gain came from the lens, not the visits.
+We read eight visits; most of the top 15 read ten, commonly adding 29, 34 or 40.
+
 ## Snapshot on 2026-12-22 at 03:50 UTC (1,005 scored entries, 80 teams)
 
 | Entry | A | B | C | D | E | Overall |
