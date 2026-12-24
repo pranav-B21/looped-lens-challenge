@@ -7,6 +7,10 @@ positions in one prompt. Follow them strictly; never trade a rule for score.
 
 @LENS_RULES.md
 
+# Before calling an entry done
+
+Use the `verify` skill (`.claude/skills/verify/`) after any change to `submission/` and before asking to submit.
+
 # Resources to read before deciding what to build
 
 Read `agents/intent.md`, `agents/phase-2/status.md` and `agents/phase-2/plan.md` first.
