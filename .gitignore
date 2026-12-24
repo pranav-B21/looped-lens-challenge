@@ -24,7 +24,7 @@ cdk.context.json
 .env.local
 
 # Our own dev questions, activations and runs
-research/data/
+research/data
 
 # Independent local experiment worktrees
 .worktrees/

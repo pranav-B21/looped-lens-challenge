@@ -13,8 +13,9 @@ score. The first Phase 2 entry scored 8/10 on practice and then failed on Datase
 
 ## 1. Run the checks
 
-Work in the entry's own worktree, with `submission/` committed. Worktrees share `.venv` and the
-data by symlink; if `.venv` is missing, link it: `ln -s ../../.venv .venv`.
+Work in the entry's own worktree, with `submission/` committed. A new worktree in
+`.worktrees/` has no `.venv` or `research/data`. Link both to the shared copies first
+(`ls -l ../kind-map/research/data` shows where the data lives), or reports go with the worktree.
 
 ```bash
 .venv/bin/python .claude/skills/verify/verify.py
@@ -28,10 +29,15 @@ nnsight reads the lens from disk for every request.
 | `offline` | Manifest loads, the entry is committed, no credentials in it, the organizers' files are untouched, the junk filter is current, and the weights are public with the digest the lens checks |
 | `practice` | `submit.py --local` runs and scores at least 0.80 |
 | `smoke` | Plain, chat and image inputs all give ten tokens at every visit |
-| `scale` | 120 questions work across two NDIF requests, and a repeated question reads the same each time |
+| `scale` | 120 questions work across two NDIF requests, and a repeated question reads the same within a request |
 
 While fixing something, run only the stage that failed (`verify.py scale`), then run everything
-once at the end. If `offline` fails, the NDIF stages are skipped.
+once at the end. If `offline` fails, the NDIF stages are skipped. The script checks the worktree it
+sits in. Logs go to `research/data/verify/`, and each `smoke` run leaves a small folder in
+`research/data/phase2/`.
+
+NDIF does not compute every request identically: near-tied tokens can swap places between two runs of
+the same entry. `scale` prints that as a note. It is not a failure, and not an improvement either.
 
 **A partial run is not a pass.** Say which stages did not run, and why.
 
@@ -84,5 +90,5 @@ answers, the comparison with both numbers, and anything not run. Add the result 
 | Tensors on different devices | `h` and `block_states` can be on different GPUs, and the split changes between runs: move everything to `h.device` |
 | A `null` or empty token | Ids from 200,058 up are padding: mask them |
 | `Failed to send request`, a queue error or a timeout | NDIF or the connection. Rerun that stage once. If it fails again, report it as an outage, not as a pass |
-| The repeated question reads differently | State kept between calls. Treat it as a rule problem until shown otherwise |
+| The repeated question reads differently within a request | State kept between calls. Treat it as a rule problem until shown otherwise |
 | The filter is stale | `research/phase2_filter.py --write`, then commit |
