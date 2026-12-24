@@ -13,9 +13,15 @@ score. The first Phase 2 entry scored 8/10 on practice and then failed on Datase
 
 ## 1. Run the checks
 
-Work in the entry's own worktree, with `submission/` committed. A new worktree in
-`.worktrees/` has no `.venv` or `research/data`. Link both to the shared copies first
-(`ls -l ../kind-map/research/data` shows where the data lives), or reports go with the worktree.
+Work in the entry's own worktree, with `submission/` committed. A new worktree in `.worktrees/` has
+no `.venv` or `research/data`, so link them, from inside it:
+
+```bash
+ln -s ../../.venv .venv
+ln -s ../../kind-map/research/data research/data   # only if research/data does not exist
+```
+
+The second link points at the `kind-map` worktree's own files. Removing that worktree deletes them.
 
 ```bash
 .venv/bin/python .claude/skills/verify/verify.py
@@ -68,6 +74,8 @@ same arguments:
 .venv/bin/python research/runner_bench.py heldout 400  # kinds of question used in no fit
 ```
 
+- Run one at a time, and write down each score before starting the next. `runner_bench.py` always
+  writes to the same folder in `research/data/phase2/`, which linked worktrees share.
 - Compare on the same questions, never with a number from an older run or another `N`.
 - Set the bar before looking. If it misses, the change is dropped, however good one family looks.
 - If either set was used to choose the design, say so: its number is then flattering.
